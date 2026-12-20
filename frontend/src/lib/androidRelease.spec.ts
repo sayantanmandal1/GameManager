@@ -2,6 +2,7 @@ import {
   ANDROID_STABLE_APK_URL,
   formatApkSize,
   getLatestAndroidRelease,
+  getRequiredAndroidBuild,
 } from './androidRelease';
 
 const SHA = 'a'.repeat(64);
@@ -16,6 +17,38 @@ describe('getLatestAndroidRelease', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+  });
+
+  describe('getRequiredAndroidBuild', () => {
+    const originalFetch = global.fetch;
+    const release = {
+      tag_name: 'mobile-latest',
+      body: 'Build code: 42\nSigning: production\n',
+      assets: [{ name: 'GameVerse.apk', size: 1_048_576, state: 'uploaded' }],
+    };
+
+    afterEach(() => { global.fetch = originalFetch; });
+
+    it('requires the published APK build code, not the human-readable version', async () => {
+      global.fetch = jest.fn(() => respond({ ...release, name: 'GameVerse for Android 1.0.99' }));
+      await expect(getRequiredAndroidBuild()).resolves.toBe(42);
+    });
+
+    it('allows migration before the first mandatory release', async () => {
+      global.fetch = jest.fn(() => respond({ ...release, body: 'Version: 1.0.39\nSigning: production\n' }));
+      await expect(getRequiredAndroidBuild()).resolves.toBeNull();
+    });
+
+    it.each([
+      { ...release, assets: [{ ...release.assets[0], name: 'GameVerse-incoming.apk' }] },
+      { ...release, body: 'Build code: 42\nSigning: ephemeral\n' },
+      { ...release, body: 'Build code: 42oops\nSigning: production\n' },
+      { ...release, prerelease: true },
+      null,
+    ])('does not advertise a required build from unavailable or invalid release data', async (data) => {
+      global.fetch = jest.fn(() => respond(data));
+      await expect(getRequiredAndroidBuild()).rejects.toThrow();
+    });
   });
 
   it('reads version, checksum and signing from the rolling latest release', async () => {

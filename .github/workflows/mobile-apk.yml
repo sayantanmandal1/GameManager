@@ -2,6 +2,10 @@ name: Mobile APK
 
 on:
   push:
+    # Every published APK becomes a mandatory update, so website-only pushes must not publish one.
+    paths:
+      - 'mobileapp/**'
+      - '.github/workflows/mobile-apk.yml'
   pull_request:
   workflow_dispatch:
 
@@ -211,7 +215,7 @@ jobs:
   publish-latest:
     name: Publish latest Android release
     needs: android-apk
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && needs.android-apk.outputs.signing_mode == 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -233,6 +237,7 @@ jobs:
           SHORT_SHA: ${{ needs.android-apk.outputs.short_sha }}
           APK_SHA256: ${{ needs.android-apk.outputs.sha256 }}
           VERSION_NAME: 1.0.${{ github.run_number }}
+          VERSION_CODE: ${{ github.run_number }}
           SIGNING_MODE: ${{ needs.android-apk.outputs.signing_mode }}
         run: |
           set -euo pipefail
@@ -257,7 +262,7 @@ jobs:
           cp "$apk_path" "${stable_dir}/GameVerse.apk"
           cp "$apk_path" "${stable_dir}/GameVerse-incoming.apk"
           title="GameVerse for Android ${VERSION_NAME}"
-          notes="$(printf 'Install the latest GameVerse Android app.\n\nVersion: %s\nCommit: %s\nSHA-256: %s\nSigning: %s\nMinimum Android: 7.0 (API 24)\n' "$VERSION_NAME" "$GITHUB_SHA" "$APK_SHA256" "$SIGNING_MODE")"
+          notes="$(printf 'Install the latest GameVerse Android app.\n\nVersion: %s\nBuild code: %s\nCommit: %s\nSHA-256: %s\nSigning: %s\nMinimum Android: 7.0 (API 24)\n' "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" "$APK_SHA256" "$SIGNING_MODE")"
 
           if [ -n "$current_sha" ]; then
             gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" \
@@ -268,7 +273,6 @@ jobs:
           fi
 
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "$title" --notes "$notes" --prerelease=false --latest
             gh release delete-asset "$tag" GameVerse-incoming.apk --yes >/dev/null 2>&1 || true
             gh release upload "$tag" "${stable_dir}/GameVerse-incoming.apk"
             incoming_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" --jq '.assets[] | select(.name == "GameVerse-incoming.apk") | .id')"
@@ -276,6 +280,7 @@ jobs:
             gh release delete-asset "$tag" GameVerse.apk --yes >/dev/null 2>&1 || true
             gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/assets/${incoming_id}" \
               -f name=GameVerse.apk -f label=GameVerse.apk >/dev/null
+            gh release edit "$tag" --title "$title" --notes "$notes" --prerelease=false --latest
           else
             gh release create "$tag" "${stable_dir}/GameVerse.apk" --title "$title" --notes "$notes" --latest
           fi

@@ -10,8 +10,18 @@ import { isTokenExpired, loginGuest } from './src/services/auth';
 import type { GuestSession, WebDestination } from './src/types';
 import { colors } from './src/theme';
 import { BrandMark } from './src/components/BrandMark';
+import { AndroidUpdateGate } from './src/components/AndroidUpdateGate';
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <AndroidUpdateGate><GameVerse /></AndroidUpdateGate>
+    </SafeAreaProvider>
+  );
+}
+
+function GameVerse() {
   const [booting, setBooting] = useState(true);
   const [session, setSession] = useState<GuestSession | null>(null);
   const [destination, setDestination] = useState<WebDestination | null>(null);
@@ -55,8 +65,7 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" />
+    <>
       {booting ? (
         <View style={styles.boot}>
           <BrandMark size={64} />
@@ -78,7 +87,7 @@ export default function App() {
           onLogout={handleLogout}
         />
       )}
-    </SafeAreaProvider>
+    </>
   );
 }
 

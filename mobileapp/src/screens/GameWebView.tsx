@@ -69,15 +69,9 @@ export function GameWebView({ destination, session, onSessionChange, onClose }: 
     webView.current?.reload();
   };
 
-  const allowNavigation = (request: { url: string; isTopFrame?: boolean }): boolean => {
+  const allowNavigation = (request: { url: string }): boolean => {
     if (request.url === 'about:blank') return true;
-    if (isGameWebUrl(request.url)) {
-      if (request.isTopFrame) {
-        setLoading(true);
-        setLoadError(null);
-      }
-      return true;
-    }
+    if (isGameWebUrl(request.url)) return true;
     if (request.url.startsWith('https://')) Linking.openURL(request.url).catch(() => undefined);
     return false;
   };
@@ -139,7 +133,7 @@ export function GameWebView({ destination, session, onSessionChange, onClose }: 
           style={styles.webView}
           injectedJavaScriptBeforeContentLoaded={authScript}
           injectedJavaScript={authFallbackScript}
-          applicationNameForUserAgent={`GameVerseApp/${NATIVE_BRIDGE_VERSION}`}
+          applicationNameForUserAgent={`GameVerseApp/${NATIVE_BRIDGE_VERSION} GameVerseUpdateGate/1`}
           textZoom={Math.round(fontScale * 100)}
           javaScriptEnabled
           domStorageEnabled

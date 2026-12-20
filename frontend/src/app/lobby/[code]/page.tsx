@@ -95,42 +95,52 @@ export default function LobbyPage() {
     const cleanupGame = initGameListeners();
     const cleanupLudo = initLudoListeners();
 
-    // Re-join lobby to ensure socket is in the room (handles page refresh).
-    // Do not re-enroll a player while navigation after an explicit leave is pending.
-    if (!isLeavingRef.current) {
-      joinLobby(code);
-    }
-
-    // Listen for game starting to navigate
     const socket = getSocket();
-    const onGameStarting = () => {
-      const gameType = useLobbyStore.getState().lobby?.gameType;
+    let openingGame = false;
+    const openGame = (activeLobby: Lobby | null) => {
+      if (isLeavingRef.current || openingGame || activeLobby?.code !== code) return;
+      const { gameType, gameKey } = activeLobby;
+      let path: string;
       if (gameType === GameType.LUDO) {
-        router.push(`/games/ludo/play?lobby=${code}`);
+        path = `/games/ludo/play?lobby=${code}`;
       } else if (gameType === GameType.CHESS) {
-        router.push(`/games/chess/play/${code}`);
+        path = `/games/chess/play/${code}`;
       } else if (gameType === GameType.PHOTOBOOTH) {
-        router.push(`/games/photobooth/play/${code}`);
+        path = `/games/photobooth/play/${code}`;
       } else if (gameType === GameType.UNO) {
-        router.push(`/games/uno/play/${code}`);
+        path = `/games/uno/play/${code}`;
       } else if (gameType === GameType.TICTACTOE) {
-        router.push(`/games/tictactoe/play/${code}`);
+        path = `/games/tictactoe/play/${code}`;
       } else if (gameType === GameType.CONNECTFOUR) {
-        router.push(`/games/connectfour/play/${code}`);
-      } else if (gameType === GameType.DISTINCT) {
-        const gameKey = useLobbyStore.getState().lobby?.gameKey;
-        if (gameKey) router.push(`/games/${gameKey}/play/${code}`);
+        path = `/games/connectfour/play/${code}`;
+      } else if (gameType === GameType.DISTINCT && gameKey) {
+        path = `/games/${gameKey}/play/${code}`;
+      } else if (gameType === GameType.BINGO) {
+        path = `/games/bingo/play?lobby=${code}`;
       } else {
-        router.push(`/games/bingo/play?lobby=${code}`);
+        return;
       }
+      openingGame = true;
+      router.push(path);
+    };
+    const onGameStarting = ({ lobbyCode }: { lobbyCode: string }) => {
+      if (lobbyCode === code) openGame(useLobbyStore.getState().lobby);
+    };
+    const onLobbyState = ({ lobby: activeLobby }: { lobby: Lobby }) => {
+      if (activeLobby.status === LobbyStatus.IN_PROGRESS) openGame(activeLobby);
     };
     socket?.on(LOBBY_EVENTS.GAME_STARTING, onGameStarting);
+    socket?.on(LOBBY_EVENTS.STATE, onLobbyState);
+
+    // Subscribe before rejoining: an in-progress snapshot also recovers a missed start event.
+    if (!isLeavingRef.current) joinLobby(code);
 
     return () => {
       cleanupLobby();
       cleanupGame();
       cleanupLudo();
       socket?.off(LOBBY_EVENTS.GAME_STARTING, onGameStarting);
+      socket?.off(LOBBY_EVENTS.STATE, onLobbyState);
     };
   }, [hasHydrated, isAuthenticated, isConnected, removedFromLobby, router, code, initListeners, initGameListeners, initLudoListeners, resetGame, resetLudo, joinLobby]);
 

@@ -36,7 +36,7 @@ Both values must use HTTPS. These are public application endpoints, not secrets.
 
 Gameplay uses the shared web route in the same-origin WebView, so rule controls, rematch state, accessibility, and visual fixes remain identical on web and mobile.
 
-Loading and error overlays are confined to the WebView area, preserving safe-area headers. Only top-frame document requests and explicit reloads start the native loading overlay. Android emits load-start events for SPA history changes, sometimes with a stale loading flag, so those events must not cover an already playable table. Page completion, completed navigation, and 100% load progress clear the overlay. Retry and renderer recovery reset loading and error state together.
+Loading and error overlays are confined to the WebView area, preserving safe-area headers. Only opening the WebView or explicitly reloading starts the native loading overlay. In-page navigation (including lobby-to-table) uses the website's own loading UI; Android navigation callbacks do not guarantee a matching page-load completion. Page completion, completed navigation, and 100% load progress clear the native overlay. Retry and renderer recovery reset loading and error state together.
 
 The WebView allowlist contains the web origin, not a path pattern: React Native WebView matches origins only. Same-origin reloads and game navigation stay in the app rather than opening the browser. Navigation and native-bridge messages additionally check exact parsed origins, excluding lookalike hosts, changed ports, and HTTP downgrades.
 
@@ -67,7 +67,11 @@ Optional GitHub Actions variables:
 - `MOBILE_API_URL`
 - `MOBILE_WEB_URL`
 
-Every pushed commit receives a `mobile-<commit SHA>` prerelease with the APK attached, and the workflow run also retains the APK as an artifact. Pushes to `master` additionally refresh the rolling `mobile-latest` release with a stable `GameVerse.apk` asset that the website download page links to.
+Every pushed commit that changes `mobileapp/` or the APK workflow receives a `mobile-<commit SHA>` prerelease with the APK attached, and the workflow run also retains the APK as an artifact. Production-signed pushes to the default branch refresh the rolling `mobile-latest` release with the stable `GameVerse.apk` asset. Test builds never replace it.
+
+The website reads the minimum Android build from the rolling release's `Build code` metadata, published after the signed APK is available. Release builds check it at launch, on foregrounding, and every five minutes while active. Because each published APK is mandatory, website-only pushes do not publish one. Older builds are blocked and sent to the website's direct APK download; failed checks show a retry screen rather than allowing play. The website also blocks legacy GameVerse WebViews that identify themselves but do not have a native update gate. Regular mobile browsers are unaffected. Legacy APKs cannot be changed to block their native home screen; installs signed with a different key require a one-time uninstall and reinstall.
+
+Deploy the website with `/download/android/version` before publishing the first APK with the native gate. GitHub release metadata is revalidated every ten minutes, so allow for cache propagation before verifying enforcement.
 
 The release APK includes ARMv7, ARM64, and x86_64 native libraries so the same app runs on physical Android devices and x86_64 phone/tablet emulators without ARM translation.
 

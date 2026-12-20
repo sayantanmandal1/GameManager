@@ -1,4 +1,4 @@
-// Server-side helper: only imported by the /download route segment.
+// Server-side helpers for Android downloads and update policy.
 const RELEASE_REPO = process.env.ANDROID_RELEASE_REPO || 'sayantanmandal1/GameManager';
 const LATEST_TAG = 'mobile-latest';
 const STABLE_ASSET = 'GameVerse.apk';
@@ -25,6 +25,7 @@ interface GithubAsset {
   size?: unknown;
   updated_at?: unknown;
   browser_download_url?: unknown;
+  state?: unknown;
 }
 
 interface GithubRelease {
@@ -32,6 +33,7 @@ interface GithubRelease {
   name?: unknown;
   body?: unknown;
   draft?: unknown;
+  prerelease?: unknown;
   published_at?: unknown;
   assets?: unknown;
 }
@@ -59,6 +61,26 @@ async function githubJson(path: string): Promise<unknown> {
   });
   if (!response.ok) return null;
   return response.json();
+}
+
+/** Only the signed, uploaded rolling APK can set a mandatory build. */
+export async function getRequiredAndroidBuild(): Promise<number | null> {
+  const release = (await githubJson(`/releases/tags/${LATEST_TAG}`)) as GithubRelease | null;
+  const asset = Array.isArray(release?.assets)
+    ? (release.assets as GithubAsset[]).find((candidate) => candidate.name === STABLE_ASSET)
+    : undefined;
+  if (!release || release.tag_name !== LATEST_TAG || release.draft || release.prerelease
+    || asset?.state !== 'uploaded' || typeof asset.size !== 'number' || asset.size <= 0) {
+    throw new Error('Stable Android APK is unavailable');
+  }
+  const body = typeof release.body === 'string' ? release.body : '';
+  // Older releases predate mandatory updates; the first signed release with a build code enables them.
+  if (!/^Build code:/m.test(body)) return null;
+  const buildCode = Number(body.match(/^Build code: ([1-9]\d*)\r?$/m)?.[1]);
+  if (!Number.isSafeInteger(buildCode) || !/^Signing: production\r?$/m.test(body)) {
+    throw new Error('Invalid mandatory Android release metadata');
+  }
+  return buildCode;
 }
 
 function apkAsset(release: GithubRelease): GithubAsset | null {

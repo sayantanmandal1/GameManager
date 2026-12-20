@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { SiteHeader } from '@/components/ui/SiteHeader';
 import { MotionProvider } from '@/components/ui/MotionProvider';
+import { LegacyAndroidUpdateGate } from '@/components/ui/LegacyAndroidUpdateGate';
+import { ANDROID_STABLE_APK_URL } from '@/lib/androidRelease';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -20,8 +22,10 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="min-h-screen bg-game-bg text-game-text">
         <MotionProvider>
-          <SiteHeader />
-          {children}
+          <LegacyAndroidUpdateGate downloadUrl={ANDROID_STABLE_APK_URL}>
+            <SiteHeader />
+            {children}
+          </LegacyAndroidUpdateGate>
         </MotionProvider>
       </body>
     </html>

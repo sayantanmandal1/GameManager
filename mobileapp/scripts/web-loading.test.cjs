@@ -84,18 +84,24 @@ test('completed pages stay visible across Android SPA history events', () => {
   assert(!screen.render().loading);
 });
 
-test('top-frame loads show the overlay; progress and navigation completion clear it', () => {
+test('a web-hosted lobby can open its table without rearming the native overlay', () => {
   const screen = createScreen();
   screen.render().web.onLoadEnd();
-  assert(screen.render().web.onShouldStartLoadWithRequest({ url: `${config.WEB_ORIGIN}/games`, isTopFrame: false }));
+  const web = screen.render().web;
+  assert(web.onShouldStartLoadWithRequest({ url: `${config.WEB_ORIGIN}/lobby/123456`, isTopFrame: true }));
+  assert(web.onShouldStartLoadWithRequest({ url: `${config.WEB_ORIGIN}/games/liars-deck/play/123456`, isTopFrame: true }));
+  web.onNavigationStateChange({ canGoBack: true, loading: true });
   assert(!screen.render().loading);
-  assert(screen.render().web.onShouldStartLoadWithRequest({ url: `${config.WEB_ORIGIN}/games`, isTopFrame: true }));
+});
+
+test('progress and navigation completion clear the explicit loading overlay', () => {
+  const screen = createScreen();
   assert(screen.render().loading);
   screen.render().web.onLoadProgress({ nativeEvent: { progress: 0.9 } });
   assert(screen.render().loading);
   screen.render().web.onLoadProgress({ nativeEvent: { progress: 1 } });
   assert(!screen.render().loading);
-  screen.render().web.onShouldStartLoadWithRequest({ url: `${config.WEB_ORIGIN}/games`, isTopFrame: true });
+  screen.render().web.onRenderProcessGone();
   screen.render().web.onNavigationStateChange({ canGoBack: true, loading: false });
   assert(!screen.render().loading);
 });
