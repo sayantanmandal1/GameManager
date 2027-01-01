@@ -141,7 +141,8 @@ export function RacketSportRenderer({ view, disabled, onAction }: Readonly<Racke
   const lastBallRef = useRef<Vec3>([0, 1, 0]);
   const lastBodiesRef = useRef<[{ x: number; z: number }, { x: number; z: number }]>([{ x: 0, z: 0 }, { x: 0, z: 0 }]);
   const sentRef = useRef<{ seq: number; at: number }>({ seq: -1, at: 0 });
-  const servedAtRef = useRef(0);
+  // performance.now() starts near 0 on page load, so a 0 sentinel would swallow a serve made right after opening a match.
+  const servedAtRef = useRef(Number.NEGATIVE_INFINITY);
   const cooldownRef = useRef(0);
   const lastCallIdRef = useRef<number | null>(view.lastCall?.id ?? null);
   const feedbackIdRef = useRef(0);

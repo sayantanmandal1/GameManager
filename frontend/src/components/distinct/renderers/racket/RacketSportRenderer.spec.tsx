@@ -72,7 +72,10 @@ function rallyView(contactOffsetMs: number, overrides: Partial<RacketSportPlayer
 }
 
 describe('RacketSportRenderer', () => {
-  it('shows the scoreboard and sends a serve inside the meter range', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('shows the scoreboard and sends a serve inside the meter range, even right after page load', () => {
+    jest.spyOn(performance, 'now').mockReturnValue(120);
     const onAction = jest.fn();
     render(<RacketSportRenderer view={makeView()} disabled={false} onAction={onAction} />);
     expect(screen.getByLabelText('Scoreboard')).toHaveTextContent('Alex');
