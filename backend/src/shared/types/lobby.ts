@@ -69,3 +69,15 @@ export interface JoinLobbyPayload {
 export interface RemoveLobbyPlayerPayload {
   targetUserId: string;
 }
+
+/** Distinct games whose engines can seat and drive server-side bots. */
+export const BOT_DISTINCT_GAME_KEYS: readonly import('./distinct-game').DistinctGameKey[] = [
+  'monopoly',
+  'tennis',
+  'badminton',
+  'table-tennis',
+];
+
+export function distinctGameSupportsBots(gameKey: string | null | undefined): boolean {
+  return !!gameKey && (BOT_DISTINCT_GAME_KEYS as readonly string[]).includes(gameKey);
+}

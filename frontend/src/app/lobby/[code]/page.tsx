@@ -20,6 +20,7 @@ import {
   LOBBY_EVENTS,
   GameType,
   LobbyStatus,
+  distinctGameSupportsBots,
   isPartnershipGameKey,
   type Lobby,
   type LobbyPlayer,
@@ -159,13 +160,12 @@ export default function LobbyPage() {
   const minimumPlayers = isPartnershipGame ? 4 : 2;
   const canStart =
     isHost && allReady && teamsComplete && (lobby?.players.length ?? 0) >= minimumPlayers;
+  const supportsBots = lobby?.gameType === GameType.DISTINCT && distinctGameSupportsBots(lobby?.gameKey);
   const canAddBot =
     !!isHost
     && lobby?.status === LobbyStatus.WAITING
-    && lobby?.gameType === GameType.DISTINCT
-    && lobby?.gameKey === 'monopoly'
+    && supportsBots
     && (lobby?.players.length ?? 0) < Math.min(4, lobby?.maxPlayers ?? 4);
-  const supportsBots = lobby?.gameType === GameType.DISTINCT && lobby?.gameKey === 'monopoly';
   const gameName = getGameName(lobby);
 
   const copyCode = async () => {

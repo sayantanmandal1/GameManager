@@ -12,7 +12,7 @@ The website and native app share a graphite-and-pearl visual system with restrai
 - Native design tokens: `mobileapp/src/theme.ts`.
 - Motion respects the system reduced-motion preference. Web chrome also supports reduced transparency and increased contrast.
 - Shared dialogs support Escape, focus containment/restoration, and keyboard-accessible dismissal.
-- Gameplay chrome uses the same surface hierarchy across the 39 distinct-game tables, legacy online games, and offline/bot modes. Felt, wood, neon boards, suit colors, and the light Photobooth workspace intentionally retain their identities.
+- Gameplay chrome uses the same surface hierarchy across the 42 distinct-game tables, legacy online games, and offline/bot modes. Felt, wood, neon boards, suit colors, and the light Photobooth workspace intentionally retain their identities.
 - Mandatory game decisions and completion dialogs trap keyboard focus without offering an invalid dismissal. Cancellable dialogs retain Escape, backdrop dismissal, and focus restoration.
 - Monopoly purchase, auction, and trade decisions use the shared mandatory dialog with inert background content. Online game loading states offer retry and a route back to games.
 - Navigation and gameplay toolbars reflow with enlarged text. Sudoku's mobile number pad uses two rows for larger touch targets; native gameplay text and header sizing follow Android's font scale.
@@ -70,8 +70,11 @@ The website and native app share a graphite-and-pearl visual system with restrai
 | Spoons | 3–8 | Continuous pass pipeline, quartet-triggered spoon rush, letters, elimination, and private hands. |
 | Monopoly | 2–4 | Classic forty-space property board, host-added bots, secure dice, auctions, rent, jail, cards, finite buildings, mortgages, trades, debt, and bankruptcy. |
 | Wrongway | 2 | Neon 9×9 pawn race with straight jumps, blocked-jump diagonals, ten walls each, and guaranteed open routes. |
+| Tennis | 2 | 3D hard-court rally with server-authoritative ball physics (gravity, drag, spin, bounce), timed swings, aimed flat/topspin/slice/lob/drop shots, serve meter, and a short set with tiebreak. Host-added bot. |
+| Badminton | 2 | 3D shuttle rally with high-drag shuttle aerodynamics, smashes, clears, net shots, and a game to 21. Host-added bot. |
+| Table Tennis | 2 | 3D table rally with spin-affected bounces, loops, chops, and best of three games to 11. Host-added bot. |
 
-The library contains **47 implemented games**: the original eight plus 39 separately registered multiplayer rules engines. Global six-digit room joining works across the library, and every multiplayer completion screen offers unanimous in-room rematch without repeating lobby ready/start steps. Hearts, Spades, Euchre, and Whist share a responsive felt table with three hidden opponent hands and the local hand face-up. Bridge uses a content-sized table with a separate hand tray, fitting all thirteen cards on laptop screens and providing horizontal hand scrolling on smaller screens. Dummy and partner hands remain available through their permitted hand tabs rather than overlapping the table. Auction suits have large vector symbols and visible names; secondary deal controls expand below the hand, automatically opening for partner requests. All standard-deck games, including Go Fish, the Sevens layout, and landing-page previews, use original mirrored card artwork with rank-correct pip counts and illustrated court cards, shared by the website and Android game views. Bridge, Spades, Euchre, and Whist require players to choose balanced two-versus-two partnerships in the lobby before the host can start.
+The library contains **50 implemented games**: the original eight plus 42 separately registered multiplayer rules engines. Global six-digit room joining works across the library, and every multiplayer completion screen offers unanimous in-room rematch without repeating lobby ready/start steps. Hearts, Spades, Euchre, and Whist share a responsive felt table with three hidden opponent hands and the local hand face-up. Bridge uses a content-sized table with a separate hand tray, fitting all thirteen cards on laptop screens and providing horizontal hand scrolling on smaller screens. Dummy and partner hands remain available through their permitted hand tabs rather than overlapping the table. Auction suits have large vector symbols and visible names; secondary deal controls expand below the hand, automatically opening for partner requests. All standard-deck games, including Go Fish, the Sevens layout, and landing-page previews, use original mirrored card artwork with rank-correct pip counts and illustrated court cards, shared by the website and Android game views. Bridge, Spades, Euchre, and Whist require players to choose balanced two-versus-two partnerships in the lobby before the host can start.
 
 Expired or unavailable rooms show the server error with retry and return-to-library actions instead of an indefinite lobby spinner.
 
@@ -131,9 +134,9 @@ Rules references: the official [remaster announcement](https://store.steampowere
 - **Server-authoritative**: All game state lives on the server; clients receive only their own view.
 - **Distinct-game framework**: Thirty-eight games use one lifecycle and Socket.IO namespace while retaining separate engines, strongly typed contracts, and unique ruleset IDs.
 - **Private projections**: Hands, fleets, secret codes, phrases, and dice are redacted per player; all random outcomes are generated server-side.
-- **Shared catalog**: `GET /games/catalog` is the source for the web and mobile 47-game shelves; lobby records persist the validated distinct-game key.
+- **Shared catalog**: `GET /games/catalog` is the source for the web and mobile 50-game shelves; lobby records persist the validated distinct-game key.
 - **WebRTC voice chat**: Peer-to-peer mesh topology (≤ 8 players), signaling through Socket.IO.
-- **Crossplay**: Android and browser users share the same 47-game library, authentication, lobby, game UI, rematch, and Socket.IO contracts.
+- **Crossplay**: Android and browser users share the same 50-game library, authentication, lobby, game UI, rematch, and Socket.IO contracts.
 - **Secure mobile session**: Guest credentials are stored with the platform keystore via `expo-secure-store`.
 - **Self-healing guest sessions**: Expired JWTs or cleaned-up guest rows renew once with the existing username; transient outages do not silently replace identity.
 
@@ -271,7 +274,7 @@ cd ../mobileapp
 npm run typecheck
 npx expo export --platform android
 
-# Production-like REST and Socket.IO flow (47-entry catalog, rematch,
+# Production-like REST and Socket.IO flow (50-entry catalog, rematch,
 # reconnect, all multiplayer games, and voice signaling)
 cd ../frontend
 npm run test:e2e:runtime

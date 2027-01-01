@@ -569,6 +569,12 @@ describe('LobbyService', () => {
       mockRedis.get!.mockResolvedValueOnce(JSON.stringify(nonMonopoly));
       await expect(service.addBot('123456', 'user1')).rejects.toThrow('bots_not_supported');
 
+      const tennis = { ...lobby, gameKey: 'tennis' as const, maxPlayers: 2, players: [lobby.players[0]] };
+      mockRedis.get!.mockResolvedValueOnce(JSON.stringify(tennis));
+      await expect(service.addBot('123456', 'user1')).resolves.toMatchObject({
+        players: expect.arrayContaining([expect.objectContaining({ isBot: true })]),
+      });
+
       const inProgress = { ...lobby, status: LobbyStatus.IN_PROGRESS };
       mockRedis.get!.mockResolvedValueOnce(JSON.stringify(inProgress));
       await expect(service.addBot('123456', 'user1')).rejects.toThrow('invalid_lobby_state');

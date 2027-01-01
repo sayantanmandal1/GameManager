@@ -402,6 +402,27 @@ const DISTINCT_PRESENTATION = {
     accent: '#5da8ff',
     surface: '#0d1b36',
   },
+  tennis: {
+    name: 'Tennis',
+    mark: 'TEN',
+    description: 'Real 3D ball flight with topspin, slice and lobs. Time every swing, aim for the lines and win a set with a tiebreak at 4-4.',
+    accent: '#d8f34a',
+    surface: '#123a5c',
+  },
+  badminton: {
+    name: 'Badminton',
+    mark: 'BAD',
+    description: 'A drag-true shuttle in 3D. Clear to the back line, tumble net shots and smash anything left high. First to 21, win by two.',
+    accent: '#f6f1e3',
+    surface: '#1d4a3a',
+  },
+  'table-tennis': {
+    name: 'Table Tennis',
+    mark: 'TT',
+    description: 'Fast 3D ping pong with loops, chops and Magnus-curved spin. Serve short or long and win a best-of-three to 11.',
+    accent: '#ff7a45',
+    surface: '#13294a',
+  },
   durak: {
     name: 'Durak',
     mark: 'D',

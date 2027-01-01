@@ -1,3 +1,5 @@
+import type { RacketSportAction, RacketSportPlayerView, RacketSportResult } from './racket-sports';
+
 export const DISTINCT_GAME_KEYS = [
   'reversi',
   'checkers',
@@ -38,6 +40,9 @@ export const DISTINCT_GAME_KEYS = [
   'spoons',
   'monopoly',
   'wrongway',
+  'tennis',
+  'badminton',
+  'table-tennis',
 ] as const;
 
 export type DistinctGameKey = (typeof DISTINCT_GAME_KEYS)[number];
@@ -1091,6 +1096,9 @@ export interface DistinctGameContractMap {
   spoons: { action: SpoonsAction; view: SpoonsPlayerView; result: SpoonsResult };
   monopoly: { action: MonopolyAction; view: MonopolyPlayerView; result: MonopolyResult };
   wrongway: { action: WrongwayAction; view: WrongwayPlayerView; result: WrongwayResult };
+  tennis: { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
+  badminton: { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
+  'table-tennis': { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
 }
 export type DistinctGameAction = DistinctGameContractMap[DistinctGameKey]['action'];
 export type DistinctGamePlayerView = DistinctGameContractMap[DistinctGameKey]['view'];

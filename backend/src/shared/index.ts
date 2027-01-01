@@ -7,7 +7,7 @@ export type {
   JoinLobbyPayload,
   RemoveLobbyPlayerPayload,
 } from './types/lobby';
-export { LobbyStatus, GameType } from './types/lobby';
+export { LobbyStatus, GameType, BOT_DISTINCT_GAME_KEYS, distinctGameSupportsBots } from './types/lobby';
 export type { GameRecord } from './types/game';
 export { GameStatus } from './types/game';
 export type {
@@ -145,6 +145,7 @@ export {
   CONNECT_FOUR_COLUMNS,
 } from './types/connectfour';
 export * from './types/distinct-game';
+export * from './types/racket-sports';
 export type { GameCatalogEntry, GameCatalogMode } from './types/catalog';
 export {
   LOBBY_EVENTS,

@@ -274,7 +274,7 @@ export class LobbyGateway
       let message = 'Unable to add a bot';
       if (raw === 'only_host') message = 'Only the host can add bots';
       else if (raw === 'invalid_lobby_state') message = 'Bots can be added only while waiting';
-      else if (raw === 'bots_not_supported') message = 'Bots are only available for Monopoly distinct lobbies';
+      else if (raw === 'bots_not_supported') message = 'Bots are only available for Monopoly, Tennis, Badminton and Table Tennis lobbies';
       else if (raw === 'lobby_full') message = 'Lobby is full';
       else if (raw === 'lobby_not_found') message = 'Lobby not found';
       client.emit(LOBBY_EVENTS.ERROR, { message, code: 'ADD_BOT_FAILED' });

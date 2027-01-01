@@ -15,7 +15,7 @@ import { useLobbyStore } from '@/stores/lobbyStore';
 import { useSocket } from '@/hooks/useSocket';
 import { getSocket } from '@/lib/socket';
 import { DISTINCT_GAME_UI } from '@/lib/distinctGames';
-import { LOBBY_EVENTS, isPartnershipGameKey, type DistinctGameKey } from '@/shared';
+import { LOBBY_EVENTS, isPartnershipGameKey, isRacketSportKey, type DistinctGameKey } from '@/shared';
 import { DistinctGameRenderer } from './DistinctGameRenderer';
 import { useServerCountdown } from './renderers/LiarsDeckRoundIntro';
 
@@ -42,7 +42,8 @@ export function DistinctGamePlayClient({ gameKey, code }: DistinctGamePlayClient
   const isBridge = gameKey === 'contract-bridge';
   const isMonopoly = gameKey === 'monopoly';
   const isLiarTable = gameKey === 'liars-dice' || gameKey === 'liars-deck';
-  const hasIntegratedCardTable = isPartnershipGameKey(gameKey) || gameKey === 'hearts' || isLiarTable || isMonopoly;
+  const isSport = isRacketSportKey(gameKey);
+  const hasIntegratedCardTable = isPartnershipGameKey(gameKey) || gameKey === 'hearts' || isLiarTable || isMonopoly || isSport;
   const hasIntegratedWideSurface = isBridge || isMonopoly;
 
   useEffect(() => {

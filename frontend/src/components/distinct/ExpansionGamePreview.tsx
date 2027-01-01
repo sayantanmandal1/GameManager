@@ -3,6 +3,7 @@ import { CARD_RANKS } from '@/shared';
 import { CardBack, CardFace } from './renderers/CardFace';
 import { MonopolyBoard } from './renderers/MonopolyBoard';
 import { buildMonopolyCanonicalPreviewBoard } from './renderers/monopolyBoardData';
+import { RacketCourtPreview } from './renderers/racket/RacketCourtPreview';
 
 const EXPANSION_GAME_KEYS = [
   'hearts',
@@ -28,6 +29,9 @@ const EXPANSION_GAME_KEYS = [
   'spoons',
   'monopoly',
   'wrongway',
+  'tennis',
+  'badminton',
+  'table-tennis',
 ] as const satisfies readonly DistinctGameKey[];
 
 type ExpansionGameKey = (typeof EXPANSION_GAME_KEYS)[number];
@@ -84,6 +88,10 @@ export function ExpansionGamePreview({ gameKey }: Readonly<{ gameKey: ExpansionG
       return <MonopolyPreview />;
     case 'wrongway':
       return <WrongwayPreview />;
+    case 'tennis':
+    case 'badminton':
+    case 'table-tennis':
+      return <RacketCourtPreview sport={gameKey} />;
   }
 }
 

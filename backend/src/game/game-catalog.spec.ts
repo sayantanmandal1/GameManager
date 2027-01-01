@@ -7,8 +7,8 @@ describe('game catalog', () => {
   const registry = new GameRegistry();
   const games = getGameCatalog(registry);
 
-  it('exposes exactly the existing eight plus thirty-nine distinct games', () => {
-    expect(games).toHaveLength(47);
+  it('exposes exactly the existing eight plus forty-two distinct games', () => {
+    expect(games).toHaveLength(50);
     expect(games.map((game) => game.key)).toEqual([
       'bingo',
       'chess',
@@ -57,6 +57,9 @@ describe('game catalog', () => {
       'spoons',
       'monopoly',
       'wrongway',
+      'tennis',
+      'badminton',
+      'table-tennis',
     ]);
   });
 
@@ -75,11 +78,11 @@ describe('game catalog', () => {
 
   it('derives distinct capacities from their registered adapters', () => {
     const added = games.filter((game) => game.gameType === GameType.DISTINCT);
-    expect(added).toHaveLength(39);
+    expect(added).toHaveLength(42);
     expect(added.every((game) => game.minPlayers >= 2 && game.maxPlayers <= 10)).toBe(true);
     expect(added.every((game) => game.gameKey === game.key)).toBe(true);
     expect(added.every((game) => game.modes.length === 1 && game.modes[0].key === 'online')).toBe(true);
-    expect(new Set(games.map((game) => game.key)).size).toBe(47);
+    expect(new Set(games.map((game) => game.key)).size).toBe(50);
     expect(added.find((game) => game.key === 'liars-deck')).toMatchObject({ minPlayers: 2, maxPlayers: 6 });
     expect(added.find((game) => game.key === 'liars-dice')).toMatchObject({ minPlayers: 2, maxPlayers: 4 });
     expect(added.find((game) => game.key === 'hangman')).toMatchObject({ minPlayers: 2, maxPlayers: 8 });
@@ -99,11 +102,14 @@ describe('game catalog', () => {
     expect(added.find((game) => game.key === 'spoons')).toMatchObject({ minPlayers: 3, maxPlayers: 8 });
     expect(added.find((game) => game.key === 'monopoly')).toMatchObject({ minPlayers: 2, maxPlayers: 4 });
     expect(added.find((game) => game.key === 'wrongway')).toMatchObject({ minPlayers: 2, maxPlayers: 2 });
+    for (const key of ['tennis', 'badminton', 'table-tennis']) {
+      expect(added.find((game) => game.key === key)).toMatchObject({ minPlayers: 2, maxPlayers: 2 });
+    }
     expect(added.find((game) => game.key === 'trivia-quiz-bowl')).toMatchObject({ minPlayers: 2, maxPlayers: 10 });
   });
 
   it('returns the count from the REST controller', () => {
-    expect(new GameCatalogController(registry).getCatalog()).toEqual({ games, total: 47 });
+    expect(new GameCatalogController(registry).getCatalog()).toEqual({ games, total: 50 });
   });
 
   // Mirrors mobileapp/src/services/catalog.ts. Installed Android apps skip any

@@ -70,7 +70,7 @@ async function main() {
     await verifyVoiceRelay(alphaSocket, betaSocket);
 
     console.log(
-      'Runtime E2E passed: 47-game catalog, rematch, lobby, reconnect, eight existing games, thirty-nine distinct games, Monopoly bots, voice.',
+      'Runtime E2E passed: 50-game catalog, rematch, lobby, reconnect, eight existing games, forty-two distinct games, Monopoly bots, voice.',
     );
   } finally {
     alphaSocket.disconnect();
@@ -331,7 +331,7 @@ async function verifyCatalog() {
   const response = await fetch(`${API_URL}/games/catalog`);
   assert.equal(response.status, 200);
   const catalog = await response.json();
-  assert.equal(catalog.total, 47);
+  assert.equal(catalog.total, 50);
   assert.deepEqual(
     catalog.games.map((game) => game.key),
     [
@@ -382,6 +382,9 @@ async function verifyCatalog() {
       'spoons',
       'monopoly',
       'wrongway',
+      'tennis',
+      'badminton',
+      'table-tennis',
     ],
   );
 }
@@ -1828,6 +1831,31 @@ async function verifyDistinctGames(
         assert.equal(view.currentTurnId, beta.user.id);
       },
     },
+    ...['tennis', 'badminton', 'table-tennis'].map((gameKey) => ({
+      gameKey,
+      expectedMaxPlayers: 2,
+      skipInitialTurnAssertion: true,
+      prepare: async ({ initialState }) => {
+        const view = initialState.view;
+        await delay(Math.max(0, view.serveOpensAt - view.serverNow) + 250);
+        return initialState;
+      },
+      action: { type: 'rally_shot', shot: 'drive', aimX: 0, aimDepth: 60, timingMs: 0 },
+      isTransition: (view) => view.flight?.stroke === 'serve',
+      assertInitial: (alphaView, betaView) => {
+        assert.equal(alphaView.serverId, alpha.user.id);
+        assert.equal(alphaView.stage, 'serve');
+        assert.equal(alphaView.canServe, true);
+        assert.equal(betaView.canServe, false);
+        assert.deepEqual(alphaView.players.map((player) => player.side), [1, -1]);
+      },
+      assertTransition: (view) => {
+        assert.equal(view.flight.hitterId, alpha.user.id);
+        assert.equal(view.flight.receiverId, beta.user.id);
+        assert(view.flight.samples.length >= 6);
+        assert(view.flight.speedKmh > 0);
+      },
+    })),
   ];
 
   for (const scenario of scenarios) {

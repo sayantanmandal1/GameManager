@@ -46,6 +46,7 @@ import { SlapjackEngine } from './engines/slapjack/slapjack.engine';
 import { SpoonsEngine } from './engines/spoons/spoons.engine';
 import { MonopolyEngine } from './engines/monopoly/monopoly.engine';
 import { WrongwayEngine } from './engines/wrongway/wrongway.engine';
+import { BadmintonEngine, TableTennisEngine, TennisEngine } from './engines/racket/racket-sport.engine';
 import {
   asRuntimeDistinctGameAdapter,
   RuntimeDistinctGameAdapter,
@@ -115,6 +116,9 @@ export class GameRegistry {
       asRuntimeDistinctGameAdapter(new SpoonsEngine()),
       asRuntimeDistinctGameAdapter(new MonopolyEngine()),
       asRuntimeDistinctGameAdapter(new WrongwayEngine()),
+      asRuntimeDistinctGameAdapter(new TennisEngine()),
+      asRuntimeDistinctGameAdapter(new BadmintonEngine()),
+      asRuntimeDistinctGameAdapter(new TableTennisEngine()),
     ].forEach((adapter) => {
       if (this.distinctGames.has(adapter.key)) {
         throw new Error(`Duplicate distinct game key: ${adapter.key}`);

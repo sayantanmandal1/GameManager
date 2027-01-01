@@ -31,6 +31,7 @@ import type {
   PegCodePlayerView,
   PigPlayerView,
   PresidentPlayerView,
+  RacketSportPlayerView,
   ReversiPlayerView,
   ShutTheBoxPlayerView,
   SevensPlayerView,
@@ -71,6 +72,7 @@ import { OhHellRenderer } from './renderers/OhHellRenderer';
 import { PegCodebreakerRenderer } from './renderers/PegCodebreakerRenderer';
 import { PigRenderer } from './renderers/PigRenderer';
 import { PresidentRenderer } from './renderers/PresidentRenderer';
+import { RacketSportRenderer } from './renderers/racket/RacketSportRenderer';
 import { ReversiRenderer } from './renderers/ReversiRenderer';
 import { ShutTheBoxRenderer } from './renderers/ShutTheBoxRenderer';
 import { SevensRenderer } from './renderers/SevensRenderer';
@@ -150,6 +152,10 @@ export function DistinctGameRenderer({ gameKey, view, disabled, onAction }: Read
       return <MonopolyRenderer view={view as MonopolyPlayerView} disabled={disabled} onAction={onAction} />;
     case 'wrongway':
       return <WrongwayRenderer view={view as WrongwayPlayerView} disabled={disabled} onAction={onAction} />;
+    case 'tennis':
+    case 'badminton':
+    case 'table-tennis':
+      return <RacketSportRenderer key={gameKey} view={view as RacketSportPlayerView} disabled={disabled} onAction={onAction} />;
   }
 }
 

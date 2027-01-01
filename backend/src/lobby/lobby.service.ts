@@ -21,6 +21,7 @@ import {
   DistinctGameKey,
   LobbyTeam,
   isPartnershipGameKey,
+  distinctGameSupportsBots,
 } from '../shared';
 import { GameRegistry } from '../game/game-registry';
 
@@ -326,7 +327,7 @@ export class LobbyService {
       if (!lobby) throw new Error('lobby_not_found');
       if (lobby.hostId !== hostId) throw new Error('only_host');
       if (lobby.status !== LobbyStatus.WAITING) throw new Error('invalid_lobby_state');
-      if (lobby.gameType !== GameType.DISTINCT || lobby.gameKey !== 'monopoly') {
+      if (lobby.gameType !== GameType.DISTINCT || !distinctGameSupportsBots(lobby.gameKey)) {
         throw new Error('bots_not_supported');
       }
       const maxSeats = Math.min(4, lobby.maxPlayers);

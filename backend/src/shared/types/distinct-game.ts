@@ -1,3 +1,5 @@
+import type { RacketSportAction, RacketSportPlayerView, RacketSportResult } from './racket-sports';
+
 export const DISTINCT_GAME_KEYS = [
   'reversi',
   'checkers',
@@ -38,6 +40,9 @@ export const DISTINCT_GAME_KEYS = [
   'spoons',
   'monopoly',
   'wrongway',
+  'tennis',
+  'badminton',
+  'table-tennis',
 ] as const;
 
 export type DistinctGameKey = (typeof DISTINCT_GAME_KEYS)[number];
@@ -2176,6 +2181,9 @@ export interface DistinctGameContractMap {
   spoons: { action: SpoonsAction; view: SpoonsPlayerView; result: SpoonsResult };
   monopoly: { action: MonopolyAction; view: MonopolyPlayerView; result: MonopolyResult };
   wrongway: { action: WrongwayAction; view: WrongwayPlayerView; result: WrongwayResult };
+  tennis: { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
+  badminton: { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
+  'table-tennis': { action: RacketSportAction; view: RacketSportPlayerView; result: RacketSportResult };
   durak: { action: DurakAction; view: DurakPlayerView; result: DurakResult };
   'six-card-golf': { action: GolfAction; view: GolfPlayerView; result: GolfResult };
   'color-match': { action: ColorMatchAction; view: ColorMatchPlayerView; result: ColorMatchResult };

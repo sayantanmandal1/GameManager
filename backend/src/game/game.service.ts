@@ -75,6 +75,9 @@ export interface ChessGameOverPayload {
   endedAt: number;
 }
 
+const DISTINCT_AUTO_PLAY_RETRY_MS = 60;
+const DISTINCT_AUTO_PLAY_MAX_RETRIES = 3;
+
 @Injectable()
 export class GameService implements OnModuleDestroy {
   private readonly logger = new Logger(GameService.name);
@@ -601,7 +604,7 @@ export class GameService implements OnModuleDestroy {
     return { ok: true };
   }
 
-  private scheduleDistinctAutoPlay(gameId: string, lobbyCode: string): void {
+  private scheduleDistinctAutoPlay(gameId: string, lobbyCode: string, retries = 0): void {
     this.cancelDistinctAutoPlay(gameId);
     const automatic = this.distinctGameLifecycle.getAutomaticAction(gameId);
     if (!automatic) return;
@@ -614,8 +617,19 @@ export class GameService implements OnModuleDestroy {
         current.playerId,
         current.action,
         lobbyCode,
-      );
-    }, automatic.delayMs);
+      ).then((outcome) => {
+        // A timer can fire marginally before its engine deadline; retry shortly instead of stalling.
+        if (
+          !outcome.ok &&
+          retries < DISTINCT_AUTO_PLAY_MAX_RETRIES &&
+          outcome.error !== 'Game not found' &&
+          !this.distinctAutoPlayTimers.has(gameId) &&
+          this.distinctGameLifecycle.getAutomaticAction(gameId)
+        ) {
+          this.scheduleDistinctAutoPlay(gameId, lobbyCode, retries + 1);
+        }
+      });
+    }, Math.max(automatic.delayMs, retries > 0 ? DISTINCT_AUTO_PLAY_RETRY_MS : 0));
     timer.unref?.();
     this.distinctAutoPlayTimers.set(gameId, timer);
   }

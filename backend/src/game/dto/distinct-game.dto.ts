@@ -19,7 +19,13 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { BRIDGE_MAX_SURRENDER_THRESHOLD } from '../../shared';
+import {
+  BRIDGE_MAX_SURRENDER_THRESHOLD,
+  RACKET_AIM_DEPTH_LIMIT,
+  RACKET_AIM_X_LIMIT,
+  RACKET_SHOT_TYPES,
+  RACKET_TIMING_LIMIT_MS,
+} from '../../shared';
 
 const CARD_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const CARD_SUITS = ['clubs', 'diamonds', 'hearts', 'spades'];
@@ -154,8 +160,31 @@ export class DistinctActionPayloadDto {
     'monopoly_propose_trade', 'monopoly_respond_trade', 'monopoly_cancel_trade',
     'monopoly_pay_debt', 'monopoly_declare_bankruptcy',
     'wrongway_move', 'wrongway_place_wall',
+    'rally_shot', 'rally_resolve',
   ])
   type?: string;
+
+  @IsOptional()
+  @IsIn(RACKET_SHOT_TYPES)
+  shot?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(-RACKET_AIM_X_LIMIT)
+  @Max(RACKET_AIM_X_LIMIT)
+  aimX?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(RACKET_AIM_DEPTH_LIMIT)
+  aimDepth?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(-RACKET_TIMING_LIMIT_MS)
+  @Max(RACKET_TIMING_LIMIT_MS)
+  timingMs?: number;
 
   @IsOptional()
   @IsBoolean()
