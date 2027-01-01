@@ -5,6 +5,7 @@ import { Socket } from 'socket.io';
 export interface JwtPayload {
   sub: string;
   username: string;
+  exp?: number;
 }
 
 @Injectable()
@@ -25,7 +26,14 @@ export function getSocketUser(
   client: Socket,
   jwtService: JwtService,
 ): JwtPayload | null {
-  if (client.data?.user) return client.data.user;
+  const cachedUser: JwtPayload | undefined = client.data?.user;
+  if (cachedUser) {
+    // SECURITY_NOTE: Do not authorize an event with an expired cached JWT.
+    if (cachedUser.exp !== undefined && Date.now() >= cachedUser.exp * 1000) {
+      return null;
+    }
+    return cachedUser;
+  }
 
   const token =
     client.handshake.auth?.token ||

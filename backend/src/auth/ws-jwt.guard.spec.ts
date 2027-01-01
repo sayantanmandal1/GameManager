@@ -32,6 +32,22 @@ describe('WsJwtGuard / getSocketUser', () => {
       expect(mockJwtService.verify).not.toHaveBeenCalled();
     });
 
+    it('rejects a cached user as soon as the token expires', () => {
+      const now = Math.floor(Date.now() / 1000);
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(now * 1000);
+      try {
+        const client = createMockSocket({
+          data: { user: { sub: 'u1', username: 'Alice', exp: now + 1 } },
+        });
+
+        expect(getSocketUser(client, mockJwtService as unknown as JwtService)).not.toBeNull();
+        clock.mockReturnValue((now + 1) * 1000);
+        expect(getSocketUser(client, mockJwtService as unknown as JwtService)).toBeNull();
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it('should verify token from handshake.auth.token', () => {
       const payload: JwtPayload = { sub: 'u1', username: 'Alice' };
       mockJwtService.verify!.mockReturnValue(payload);
