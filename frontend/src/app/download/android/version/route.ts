@@ -1,12 +1,5 @@
-import { getRequiredAndroidBuild } from '@/lib/androidRelease';
-
-const headers = { 'Cache-Control': 'no-store' };
-
-export async function GET() {
-  try {
-    return Response.json({ minimumBuild: await getRequiredAndroidBuild() }, { headers });
-  } catch {
-    console.warn('Could not verify the mandatory Android build against the stable release.');
-    return Response.json({ error: 'Android update check unavailable' }, { status: 503, headers });
-  }
+export function GET() {
+  // The installed 1.0.40 app blocks launch on errors or a minimum above its build.
+  // Keep its endpoint independent of release metadata so users can always continue.
+  return Response.json({ minimumBuild: null }, { headers: { 'Cache-Control': 'no-store' } });
 }

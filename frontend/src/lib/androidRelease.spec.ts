@@ -2,7 +2,7 @@ import {
   ANDROID_STABLE_APK_URL,
   formatApkSize,
   getLatestAndroidRelease,
-  getRequiredAndroidBuild,
+  getLatestAndroidBuild,
 } from './androidRelease';
 
 const SHA = 'a'.repeat(64);
@@ -19,7 +19,7 @@ describe('getLatestAndroidRelease', () => {
     global.fetch = originalFetch;
   });
 
-  describe('getRequiredAndroidBuild', () => {
+  describe('getLatestAndroidBuild', () => {
     const originalFetch = global.fetch;
     const release = {
       tag_name: 'mobile-latest',
@@ -29,14 +29,14 @@ describe('getLatestAndroidRelease', () => {
 
     afterEach(() => { global.fetch = originalFetch; });
 
-    it('requires the published APK build code, not the human-readable version', async () => {
+    it('reads the published APK build code, not the human-readable version', async () => {
       global.fetch = jest.fn(() => respond({ ...release, name: 'GameVerse for Android 1.0.99' }));
-      await expect(getRequiredAndroidBuild()).resolves.toBe(42);
+      await expect(getLatestAndroidBuild()).resolves.toBe(42);
     });
 
-    it('allows migration before the first mandatory release', async () => {
+    it('does not advertise an update for releases with no build code', async () => {
       global.fetch = jest.fn(() => respond({ ...release, body: 'Version: 1.0.39\nSigning: production\n' }));
-      await expect(getRequiredAndroidBuild()).resolves.toBeNull();
+      await expect(getLatestAndroidBuild()).resolves.toBeNull();
     });
 
     it.each([
@@ -45,9 +45,9 @@ describe('getLatestAndroidRelease', () => {
       { ...release, body: 'Build code: 42oops\nSigning: production\n' },
       { ...release, prerelease: true },
       null,
-    ])('does not advertise a required build from unavailable or invalid release data', async (data) => {
+    ])('does not advertise an update from unavailable or invalid release data', async (data) => {
       global.fetch = jest.fn(() => respond(data));
-      await expect(getRequiredAndroidBuild()).rejects.toThrow();
+      await expect(getLatestAndroidBuild()).rejects.toThrow();
     });
   });
 

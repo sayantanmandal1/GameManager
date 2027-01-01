@@ -1,4 +1,4 @@
-// Server-side helpers for Android downloads and update policy.
+// Server-side helpers for Android downloads and update notices.
 const RELEASE_REPO = process.env.ANDROID_RELEASE_REPO || 'sayantanmandal1/GameManager';
 const LATEST_TAG = 'mobile-latest';
 const STABLE_ASSET = 'GameVerse.apk';
@@ -63,8 +63,8 @@ async function githubJson(path: string): Promise<unknown> {
   return response.json();
 }
 
-/** Only the signed, uploaded rolling APK can set a mandatory build. */
-export async function getRequiredAndroidBuild(): Promise<number | null> {
+/** Only the signed, uploaded rolling APK can trigger an update notice. */
+export async function getLatestAndroidBuild(): Promise<number | null> {
   const release = (await githubJson(`/releases/tags/${LATEST_TAG}`)) as GithubRelease | null;
   const asset = Array.isArray(release?.assets)
     ? (release.assets as GithubAsset[]).find((candidate) => candidate.name === STABLE_ASSET)
@@ -74,11 +74,11 @@ export async function getRequiredAndroidBuild(): Promise<number | null> {
     throw new Error('Stable Android APK is unavailable');
   }
   const body = typeof release.body === 'string' ? release.body : '';
-  // Older releases predate mandatory updates; the first signed release with a build code enables them.
+  // Releases published before build codes were recorded cannot be compared.
   if (!/^Build code:/m.test(body)) return null;
   const buildCode = Number(body.match(/^Build code: ([1-9]\d*)\r?$/m)?.[1]);
   if (!Number.isSafeInteger(buildCode) || !/^Signing: production\r?$/m.test(body)) {
-    throw new Error('Invalid mandatory Android release metadata');
+    throw new Error('Invalid Android release build metadata');
   }
   return buildCode;
 }

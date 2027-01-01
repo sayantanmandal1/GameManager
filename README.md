@@ -279,9 +279,9 @@ npm run test:e2e:runtime
 
 ## Android APK Releases
 
-`.github/workflows/mobile-apk.yml` runs for every push and pull request. Every pushed commit publishes an installable APK to a prerelease tagged `mobile-<full commit SHA>` and uploads the same APK as a workflow artifact.
+`.github/workflows/mobile-apk.yml` runs for pushes touching the mobile app or its workflow, and for pull requests. Matching pushes publish an installable APK to a prerelease tagged `mobile-<full commit SHA>` and upload the same APK as a workflow artifact.
 
-Every push to `master` also refreshes the rolling **`mobile-latest`** release (marked as the repository's latest release) with a stable `GameVerse.apk` asset, version, commit, SHA-256 checksum and signing mode. The website's download page (`/download`) reads that metadata from the GitHub API, and `/download/android` is a permanent, shareable link that redirects to the newest APK:
+Production-signed mobile builds from `master` refresh the rolling **`mobile-latest`** release (marked as the repository's latest release) with a stable `GameVerse.apk` asset, version, build code, commit, SHA-256 checksum and signing mode. The website's download page (`/download`) reads that metadata from the GitHub API, and the Android app shows an optional home-screen banner when a newer build is available. `/download/android` is a permanent, shareable link that redirects to the newest APK:
 
 ```text
 https://github.com/sayantanmandal1/GameManager/releases/latest/download/GameVerse.apk
