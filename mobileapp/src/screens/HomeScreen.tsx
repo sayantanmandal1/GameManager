@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AndroidUpdateBanner } from '../components/AndroidUpdateBanner';
 import { BrandMark } from '../components/BrandMark';
 import { colors } from '../theme';
 import type { GameDefinition, GameModeKey, GuestSession, WebDestination } from '../types';
@@ -134,6 +135,8 @@ export function HomeScreen({ session, onOpen, onLogout }: Readonly<HomeScreenPro
 
             <Text style={styles.hello} numberOfLines={1}>Hello, {session.user.username}</Text>
             <Text style={styles.subtitle}>Pick a table or enter a friend&apos;s room code.</Text>
+
+            <AndroidUpdateBanner />
 
             <View style={[styles.joinPanel, fontScale >= 1.5 && styles.joinPanelStacked]}>
               <View style={[styles.joinCopy, fontScale >= 1.5 && styles.joinCopyStacked]}>

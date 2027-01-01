@@ -10,13 +10,12 @@ import { isTokenExpired, loginGuest } from './src/services/auth';
 import type { GuestSession, WebDestination } from './src/types';
 import { colors } from './src/theme';
 import { BrandMark } from './src/components/BrandMark';
-import { AndroidUpdateGate } from './src/components/AndroidUpdateGate';
 
 export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <AndroidUpdateGate><GameVerse /></AndroidUpdateGate>
+      <GameVerse />
     </SafeAreaProvider>
   );
 }

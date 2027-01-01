@@ -2,7 +2,7 @@ name: Mobile APK
 
 on:
   push:
-    # Every published APK becomes a mandatory update, so website-only pushes must not publish one.
+    # Publish APKs only when the mobile app or its build changes.
     paths:
       - 'mobileapp/**'
       - '.github/workflows/mobile-apk.yml'

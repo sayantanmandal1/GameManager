@@ -69,9 +69,9 @@ Optional GitHub Actions variables:
 
 Every pushed commit that changes `mobileapp/` or the APK workflow receives a `mobile-<commit SHA>` prerelease with the APK attached, and the workflow run also retains the APK as an artifact. Production-signed pushes to the default branch refresh the rolling `mobile-latest` release with the stable `GameVerse.apk` asset. Test builds never replace it.
 
-The website reads the minimum Android build from the rolling release's `Build code` metadata, published after the signed APK is available. Release builds check it at launch, on foregrounding, and every five minutes while active. Because each published APK is mandatory, website-only pushes do not publish one. Older builds are blocked and sent to the website's direct APK download; failed checks show a retry screen rather than allowing play. The website also blocks legacy GameVerse WebViews that identify themselves but do not have a native update gate. Regular mobile browsers are unaffected. Legacy APKs cannot be changed to block their native home screen; installs signed with a different key require a one-time uninstall and reinstall.
+The Android home screen checks `/download/android/latest` when it opens, on foregrounding, and every five minutes while active. The website reads the latest build from the rolling release's `Build code` metadata once the signed APK is available. If a newer build exists, the app shows an optional banner linking to `/download/android`. Neither updates nor failed checks interrupt sign-in, lobbies, or games. APKs signed with a different key require a one-time uninstall and reinstall if users choose to update.
 
-Deploy the website with `/download/android/version` before publishing the first APK with the native gate. GitHub release metadata is revalidated every ten minutes, so allow for cache propagation before verifying enforcement.
+Keep `/download/android/version` available with `minimumBuild: null` so installed 1.0.40 clients can still play. These and earlier APKs need a one-time optional update to get the native banner. GitHub release metadata is revalidated every ten minutes.
 
 The release APK includes ARMv7, ARM64, and x86_64 native libraries so the same app runs on physical Android devices and x86_64 phone/tablet emulators without ARM translation.
 

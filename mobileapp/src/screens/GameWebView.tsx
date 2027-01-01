@@ -133,7 +133,7 @@ export function GameWebView({ destination, session, onSessionChange, onClose }: 
           style={styles.webView}
           injectedJavaScriptBeforeContentLoaded={authScript}
           injectedJavaScript={authFallbackScript}
-          applicationNameForUserAgent={`GameVerseApp/${NATIVE_BRIDGE_VERSION} GameVerseUpdateGate/1`}
+          applicationNameForUserAgent={`GameVerseApp/${NATIVE_BRIDGE_VERSION}`}
           textZoom={Math.round(fontScale * 100)}
           javaScriptEnabled
           domStorageEnabled
