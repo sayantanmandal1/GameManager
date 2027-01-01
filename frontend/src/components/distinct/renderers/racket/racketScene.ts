@@ -1,6 +1,7 @@
 import type * as ThreeTypes from 'three';
 import { RACKET_COURTS, type RacketSportKey } from '@/shared';
 import { surfaceUnder, type SwingKind, type Vec3 } from './racketTimeline';
+import { addTrauma, createShake, SHAKE_TRAUMA, stepShake } from './racketShake';
 
 type Three = typeof import('three');
 
@@ -202,10 +203,18 @@ export function createRacketScene(THREE: Three, canvas: HTMLCanvasElement, optio
     context.fillRect(0, 0, 128, 128);
   });
 
+  const firstStatic = scene.children.length;
   buildEnvironment();
   const sun = buildLights();
   const net = buildNet();
   scene.add(net);
+  // Scenery never moves: compose its matrices once instead of on every render.
+  scene.children.slice(firstStatic).forEach((root) =>
+    root.traverse((object) => {
+      object.matrixAutoUpdate = false;
+      object.updateMatrix();
+    }),
+  );
   const athletes: [AthleteRig, AthleteRig] = [buildAthlete(options.shirts[0], 0), buildAthlete(options.shirts[1], 1)];
   const ball = buildBall();
   const trail = buildTrail();
@@ -215,8 +224,22 @@ export function createRacketScene(THREE: Three, canvas: HTMLCanvasElement, optio
   const effects = buildEffects();
   const crowd = buildCrowd();
 
-  const cameraState = { x: 0, lookX: 0, shake: 0, kick: 0, aspect: 1 };
+  const cameraState = { x: 0, lookX: 0, kick: 0, aspect: 1 };
+  const shake = createShake();
   const quality = { ema: 16, checkAt: 0, shadows: true };
+
+  // Compile every shader (including hidden hit/bounce effects) in parallel before the first
+  // frame, so the first rally doesn't hitch. Rendering waits briefly, never indefinitely.
+  let shadersReady = typeof renderer.compileAsync !== 'function';
+  const warmupDeadline = performance.now() + 1500;
+  if (!shadersReady) {
+    renderer
+      .compileAsync(scene, camera)
+      .catch(() => undefined)
+      .then(() => {
+        shadersReady = true;
+      });
+  }
   const raycaster = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -court.surfaceY);
   const hitPoint = new THREE.Vector3();
@@ -904,17 +927,12 @@ export function createRacketScene(THREE: Three, canvas: HTMLCanvasElement, optio
     cameraState.lookX += (frame.focusX * 0.25 - cameraState.lookX) * damping;
     const baseZ = mySide * (court.halfLength + config.back * stretch);
     const height = court.surfaceY + config.height * (portrait ? 1 + (1 - cameraState.aspect) * 0.7 : 1);
-    let shakeX = 0;
-    let shakeY = 0;
-    if (cameraState.shake > 0 && !options.reducedMotion) {
-      const amount = cameraState.shake * (sport === 'table-tennis' ? 0.012 : 0.05);
-      shakeX = (Math.random() - 0.5) * amount;
-      shakeY = (Math.random() - 0.5) * amount;
-    }
-    cameraState.shake = Math.max(0, cameraState.shake - dt * 4);
+    const offset = stepShake(shake, dt);
+    const reach = options.reducedMotion ? 0 : sport === 'table-tennis' ? 0.008 : 0.03;
     cameraState.kick = Math.max(0, cameraState.kick - dt * 6);
-    camera.position.set(cameraState.x + shakeX, height + shakeY, baseZ);
+    camera.position.set(cameraState.x + offset.x * reach, height + offset.y * reach * 0.7, baseZ);
     camera.lookAt(cameraState.lookX, court.surfaceY + config.lookY, -mySide * config.lookZ);
+    if (reach > 0 && offset.roll !== 0) camera.rotateZ(offset.roll * (sport === 'table-tennis' ? 0.004 : 0.012));
     const hfov = (config.hfov * Math.PI) / 180;
     const vfov = (2 * Math.atan(Math.tan(hfov / 2) / Math.max(0.3, cameraState.aspect)) * 180) / Math.PI;
     camera.fov = Math.min(78, Math.max(config.minFov, vfov)) - (options.reducedMotion ? 0 : cameraState.kick * 2.5);
@@ -1052,6 +1070,8 @@ export function createRacketScene(THREE: Three, canvas: HTMLCanvasElement, optio
       updateMarkers(frame, time);
       updateEffects(time);
       updateCrowd(time);
+      if (!shadersReady && performance.now() < warmupDeadline) return;
+      shadersReady = true;
       renderer.render(scene, camera);
       adaptQuality(dt, time);
     },
@@ -1085,7 +1105,7 @@ export function createRacketScene(THREE: Three, canvas: HTMLCanvasElement, optio
         flash.size = (sport === 'table-tennis' ? 0.12 : 0.45) * (kind === 'perfect' ? 1.8 : 1);
         flash.material.color.set(kind === 'perfect' ? '#ffe27a' : '#ffffff');
         flash.sprite.position.set(at[0], at[1], at[2]);
-        cameraState.shake = Math.max(cameraState.shake, kind === 'perfect' ? 1 : 0.35);
+        addTrauma(shake, kind === 'perfect' ? SHAKE_TRAUMA.perfect : SHAKE_TRAUMA.hit);
         if (kind === 'perfect') cameraState.kick = 1;
         return;
       }
