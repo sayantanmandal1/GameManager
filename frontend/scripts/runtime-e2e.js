@@ -67,7 +67,7 @@ async function main() {
       gammaSocket,
       deltaSocket,
     );
-    await verifyVoiceRelay(alphaSocket, betaSocket);
+    await verifyVoiceRelay(alpha, beta, alphaSocket, betaSocket);
 
     console.log(
       'Runtime E2E passed: 50-game catalog, rematch, lobby, reconnect, eight existing games, forty-two distinct games, Monopoly bots, voice.',
@@ -2557,8 +2557,26 @@ async function verifyDistinctRematch(code, previousGameId, alpha, beta, alphaSoc
   await finished;
 }
 
-async function verifyVoiceRelay(alphaSocket, betaSocket) {
-  const roomId = `voice-${String(Date.now()).slice(-6)}`;
+async function verifyVoiceRelay(alpha, beta, alphaSocket, betaSocket) {
+  // Voice rooms are lobby codes; the server rejects joins from non-members.
+  const lobby = (await emitAndWait(
+    alphaSocket,
+    'lobby:create',
+    { gameType: 'bingo', maxPlayers: 2 },
+    'lobby:state',
+    (payload) => payload.lobby?.gameType === 'bingo',
+    'voice: create lobby',
+  )).lobby;
+  const joined = waitForEvent(
+    alphaSocket,
+    'lobby:state',
+    (payload) => payload.lobby?.players?.some((player) => player.id === beta.user.id),
+    'voice: guest joins lobby',
+  );
+  betaSocket.emit('lobby:join', { code: lobby.code });
+  await joined;
+
+  const roomId = lobby.code;
   await emitAndWait(
     alphaSocket,
     'voice:join',
@@ -2586,6 +2604,8 @@ async function verifyVoiceRelay(alphaSocket, betaSocket) {
   assert.equal(offer.offer.type, 'offer');
   alphaSocket.emit('voice:leave', { roomId });
   betaSocket.emit('voice:leave', { roomId });
+  await leaveLobbyAndWait(betaSocket, lobby.code);
+  await leaveLobbyAndWait(alphaSocket, lobby.code);
 }
 
 function assertPrivateUnoView(payload, userId) {
