@@ -386,11 +386,19 @@ export class GameGateway
       return;
     }
 
-    // Ensure client is in the game room
+    const gameType = this.gameService.getGameTypeForLobby(data.lobbyCode);
+    // SECURITY_NOTE: Photobooth rooms contain private captures and are limited
+    // to the two participants, including before reconnect side effects.
+    const photoboothView = gameType === GameType.PHOTOBOOTH
+      ? this.gameService.getPhotoboothPlayerView(gameId, user.sub)
+      : null;
+    if (gameType === GameType.PHOTOBOOTH && !photoboothView) {
+      client.emit(GAME_EVENTS.ERROR, { message: 'You are not a player in this game' });
+      return;
+    }
+
     client.join(`game:${data.lobbyCode}`);
     client.join(`lobby:${data.lobbyCode}`);
-
-    const gameType = this.gameService.getGameTypeForLobby(data.lobbyCode);
 
     // Track socket for disconnect surrender
     if (gameType) {

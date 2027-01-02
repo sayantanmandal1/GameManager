@@ -7,7 +7,7 @@ import { UnoColorChoiceDto } from './dto/uno.dto';
 import { DistinctGameActionDto } from './dto/distinct-game.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CHESS_EVENTS, GAME_EVENTS, LUDO_EVENTS, UNO_EVENTS } from '../shared';
+import { CHESS_EVENTS, GAME_EVENTS, LUDO_EVENTS, PHOTOBOOTH_EVENTS, UNO_EVENTS, GameType } from '../shared';
 
 // ─── DTO-level validation tests (exercise the actual validators the
 // ValidationPipe uses at runtime). Gateway-level rate-limit + auth tests
@@ -355,6 +355,42 @@ describe('GameGateway handlers', () => {
       to: jest.fn().mockReturnValue({ emit: roomEmit }),
       in: jest.fn().mockReturnValue({ fetchSockets: jest.fn().mockResolvedValue([]) }),
     };
+  });
+
+  it('rejects a nonparticipant before joining or modifying a photobooth session', () => {
+    const sock = mkSocket({ sub: 'outsider', username: 'Outsider' });
+    gameService.getGameTypeForLobby = jest.fn().mockReturnValue(GameType.PHOTOBOOTH);
+    gameService.getPhotoboothPlayerView = jest.fn().mockReturnValue(null);
+    gameService.photoboothSetConnected = jest.fn();
+
+    gateway.handleRequestState(sock as never, { lobbyCode: '123456' });
+
+    expect(sock.join).not.toHaveBeenCalled();
+    expect(gameService.photoboothSetConnected).not.toHaveBeenCalled();
+    expect(sock.emit).toHaveBeenCalledWith(GAME_EVENTS.ERROR, {
+      message: 'You are not a player in this game',
+    });
+  });
+
+  it('restores a photobooth participant and sends their view', () => {
+    const sock = mkSocket({ sub: 'host', username: 'Host' });
+    const view = { role: 'host' };
+    const refreshedView = { role: 'host', partnerConnected: true };
+    gameService.getGameTypeForLobby = jest.fn().mockReturnValue(GameType.PHOTOBOOTH);
+    gameService.getPhotoboothPlayerView = jest.fn()
+      .mockReturnValueOnce(view)
+      .mockReturnValueOnce(refreshedView);
+    gameService.photoboothSetConnected = jest.fn();
+
+    gateway.handleRequestState(sock as never, { lobbyCode: '123456' });
+
+    expect(sock.join).toHaveBeenCalledWith('game:123456');
+    expect(sock.join).toHaveBeenCalledWith('lobby:123456');
+    expect(gameService.photoboothSetConnected).toHaveBeenCalledWith('game-1', 'host', true, '123456');
+    expect(sock.emit).toHaveBeenCalledWith(PHOTOBOOTH_EVENTS.STATE, {
+      gameId: 'game-1',
+      view: refreshedView,
+    });
   });
 
   it('broadcasts every accepted Ludo roll even when the turn is skipped', () => {
