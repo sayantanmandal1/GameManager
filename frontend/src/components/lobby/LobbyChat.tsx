@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 import { LOBBY_EVENTS } from '@/shared';
+import { isBlocked, useBlockStore } from '@/stores/blockStore';
+import { ChatMessageActions, ChatSafetyBar } from '@/components/chat/ChatSafety';
 
 interface ChatMessage {
   userId: string;
@@ -25,6 +27,8 @@ export function LobbyChat({ lobbyCode }: LobbyChatProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const blocked = useBlockStore((state) => state.blocked);
+  const visibleMessages = messages.filter((msg) => !(msg.userId in blocked));
 
   // Load from sessionStorage on mount
   useEffect(() => {
@@ -54,7 +58,7 @@ export function LobbyChat({ lobbyCode }: LobbyChatProps) {
 
     const onMessage = (data: ChatMessage) => {
       setMessages((prev) => [...prev, data]);
-      if (!isOpen && data.userId !== user?.id) {
+      if (!isOpen && data.userId !== user?.id && !isBlocked(data.userId)) {
         setUnread((prev) => prev + 1);
       }
     };
@@ -136,15 +140,16 @@ export function LobbyChat({ lobbyCode }: LobbyChatProps) {
           <div className="px-4 py-3 border-b border-white/[0.06]">
             <h3 className="text-sm font-semibold text-white">Lobby Chat</h3>
           </div>
+          <ChatSafetyBar />
 
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
-            {messages.length === 0 && (
+            {visibleMessages.length === 0 && (
               <p className="mt-8 text-center text-xs text-game-muted">
                 No messages yet. Say hi! 👋
               </p>
             )}
-            {messages.map((msg, i) => {
+            {visibleMessages.map((msg, i) => {
               const isMe = msg.userId === user?.id;
               return (
                 <div
@@ -153,6 +158,9 @@ export function LobbyChat({ lobbyCode }: LobbyChatProps) {
                 >
                   <span className="mb-0.5 text-[11px] text-game-muted">
                     {isMe ? 'You' : msg.username}
+                    {!isMe && (
+                      <ChatMessageActions userId={msg.userId} username={msg.username} message={msg.message} />
+                    )}
                   </span>
                   <div
                     className={`px-3 py-1.5 rounded-xl text-sm max-w-[80%] break-words ${

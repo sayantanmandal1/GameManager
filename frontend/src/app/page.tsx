@@ -196,6 +196,15 @@ export default function HomePage() {
         </section>
       )}
 
+      <footer className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-6 py-6">
+        <Link href="/privacy" className="inline-flex min-h-11 items-center text-sm text-game-muted hover:text-white">
+          Privacy and data requests
+        </Link>
+        <Link href="/terms" className="inline-flex min-h-11 items-center text-sm text-game-muted hover:text-white">
+          Terms and community guidelines
+        </Link>
+      </footer>
+
       {/* Login Modal */}
       <Modal
         isOpen={showLogin}

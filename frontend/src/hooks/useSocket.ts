@@ -46,8 +46,13 @@ export function useSocket(): UseSocketReturn {
       setIsConnected(false);
     };
 
-    const onSessionInvalid = () => {
+    const onSessionInvalid = (payload?: { reason?: string }) => {
       setIsConnected(false);
+      if (payload?.reason === 'account_deleted') {
+        setIsConnecting(false);
+        useAuthStore.getState().logout();
+        return;
+      }
       setIsConnecting(true);
       void renewSession();
     };

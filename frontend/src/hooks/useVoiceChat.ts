@@ -4,6 +4,11 @@ import { useEffect, useRef, useCallback } from 'react';
 import { getSocket } from '@/lib/socket';
 import { useVoiceStore } from '@/stores/voiceStore';
 import { VOICE_EVENTS } from '@/shared';
+import { isBlocked, useBlockStore } from '@/stores/blockStore';
+
+function isPeerBlocked(socketId: string): boolean {
+  return isBlocked(useVoiceStore.getState().activePeers.get(socketId)?.userId);
+}
 
 const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
@@ -91,12 +96,13 @@ export function useVoiceChat(roomId: string) {
     };
   }, []);
 
-  // Speaker toggle: mute/unmute all remote audio elements
+  // Speaker toggle and blocked players: mute remote audio elements
+  const blockedUsers = useBlockStore((state) => state.blocked);
   useEffect(() => {
-    audioElements.current.forEach((audio) => {
-      audio.muted = isSpeakerOff;
+    audioElements.current.forEach((audio, socketId) => {
+      audio.muted = isSpeakerOff || isPeerBlocked(socketId);
     });
-  }, [isSpeakerOff]);
+  }, [isSpeakerOff, blockedUsers]);
 
   const createAudioElement = useCallback((socketId: string, stream: MediaStream) => {
     // Remove existing audio for this peer if any
@@ -111,7 +117,7 @@ export function useVoiceChat(roomId: string) {
     audio.autoplay = true;
     audio.volume = 1;
     audio.setAttribute('playsinline', 'true');
-    audio.muted = useVoiceStore.getState().isSpeakerOff;
+    audio.muted = useVoiceStore.getState().isSpeakerOff || isPeerBlocked(socketId);
     audio.srcObject = stream;
 
     // Attach to DOM container (critical for autoplay in most browsers)

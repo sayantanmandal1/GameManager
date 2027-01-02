@@ -27,3 +27,21 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
 
   return parseResponse<T>(res);
 }
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+export async function apiDeleteAuthorized(path: string, token: string): Promise<void> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const message = typeof err?.message === 'string' ? err.message : `HTTP ${res.status}`;
+    throw new ApiError(message, res.status);
+  }
+}

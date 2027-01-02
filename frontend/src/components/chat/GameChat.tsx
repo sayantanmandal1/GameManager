@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 import { LOBBY_EVENTS } from '@/shared';
+import { isBlocked, useBlockStore } from '@/stores/blockStore';
+import { ChatMessageActions, ChatSafetyBar } from './ChatSafety';
 
 interface ChatMessage {
   userId: string;
@@ -27,6 +29,8 @@ export function GameChat({ lobbyCode }: GameChatProps) {
   const [unread, setUnread] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const blocked = useBlockStore((state) => state.blocked);
+  const visibleMessages = messages.filter((msg) => !(msg.userId in blocked));
 
   // Load from sessionStorage on mount
   useEffect(() => {
@@ -56,7 +60,7 @@ export function GameChat({ lobbyCode }: GameChatProps) {
 
     const onMessage = (data: ChatMessage) => {
       setMessages((prev) => [...prev, data]);
-      if (!isExpanded && data.userId !== user?.id) {
+      if (!isExpanded && data.userId !== user?.id && !isBlocked(data.userId)) {
         setUnread((prev) => prev + 1);
       }
     };
@@ -106,7 +110,7 @@ export function GameChat({ lobbyCode }: GameChatProps) {
   };
 
   // Last 3 messages for collapsed preview
-  const previewMessages = messages.slice(-3);
+  const previewMessages = visibleMessages.slice(-3);
 
   return (
     <div className="w-full max-w-sm">
@@ -135,14 +139,16 @@ export function GameChat({ lobbyCode }: GameChatProps) {
               </button>
             </div>
 
+            <ChatSafetyBar />
+
             {/* Messages */}
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-1.5">
-              {messages.length === 0 && (
+              {visibleMessages.length === 0 && (
                 <p className="text-xs text-white/40 text-center mt-8 opacity-60">
                   No messages yet
                 </p>
               )}
-              {messages.map((msg, i) => {
+              {visibleMessages.map((msg, i) => {
                 const isMe = msg.userId === user?.id;
                 return (
                   <div key={`${msg.timestamp}-${i}`} className="text-sm leading-snug">
@@ -151,6 +157,9 @@ export function GameChat({ lobbyCode }: GameChatProps) {
                     </span>
                     <span className="text-white/40 mx-1">:</span>
                     <span className="text-white/90 break-words">{msg.message}</span>
+                    {!isMe && (
+                      <ChatMessageActions userId={msg.userId} username={msg.username} message={msg.message} />
+                    )}
                   </div>
                 );
               })}

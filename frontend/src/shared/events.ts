@@ -19,6 +19,8 @@ export const LOBBY_EVENTS = {
   REMATCH_REQUEST: 'lobby:rematch_request',
   REMATCH_STATE: 'lobby:rematch_state',
   CHAT_MESSAGE: 'lobby:chat_message',
+  CHAT_REPORT: 'lobby:chat_report',
+  CHAT_REPORT_RESULT: 'lobby:chat_report_result',
 } as const;
 
 export const GAME_EVENTS = {
@@ -44,19 +46,19 @@ export const LUDO_EVENTS = {
   REMOVE_BOT: 'ludo:remove_bot',
 } as const;
 
-// ─── Chess-Specific Events ───
-// Client → Server: move, resign, draw_offer, draw_response, rejoin, spectate.
-// Server → Room / Sender: state, move_applied, move_rejected, clock_tick,
+// â”€â”€â”€ Chess-Specific Events â”€â”€â”€
+// Client â†’ Server: move, resign, draw_offer, draw_response, rejoin, spectate.
+// Server â†’ Room / Sender: state, move_applied, move_rejected, clock_tick,
 //   draw_offer (broadcast), draw_declined, game_over.
 export const CHESS_EVENTS = {
-  // client → server
+  // client â†’ server
   MOVE: 'chess:move',
   RESIGN: 'chess:resign',
   DRAW_OFFER: 'chess:draw_offer',
   DRAW_RESPONSE: 'chess:draw_response',
   REJOIN: 'chess:rejoin',
   SPECTATE: 'chess:spectate',
-  // server → client/room
+  // server â†’ client/room
   STATE: 'chess:state',
   MOVE_APPLIED: 'chess:move_applied',
   MOVE_REJECTED: 'chess:move_rejected',
@@ -65,19 +67,19 @@ export const CHESS_EVENTS = {
   GAME_OVER: 'chess:game_over',
 } as const;
 
-// ─── Photobooth-Specific Events ───
-// Client → Server: configure (host picks layout+theme), start_capture (host),
+// â”€â”€â”€ Photobooth-Specific Events â”€â”€â”€
+// Client â†’ Server: configure (host picks layout+theme), start_capture (host),
 //   capture (send a half-photo), confirm ("continue"), retake, set_filter.
-// Server → Room: state (per-player view), complete (strip finished → reveal).
+// Server â†’ Room: state (per-player view), complete (strip finished â†’ reveal).
 export const PHOTOBOOTH_EVENTS = {
-  // client → server
+  // client â†’ server
   CONFIGURE: 'photobooth:configure',
   START_CAPTURE: 'photobooth:start_capture',
   CAPTURE: 'photobooth:capture',
   CONFIRM: 'photobooth:confirm',
   RETAKE: 'photobooth:retake',
   SET_FILTER: 'photobooth:set_filter',
-  // server → client/room
+  // server â†’ client/room
   STATE: 'photobooth:state',
   COMPLETE: 'photobooth:complete',
 } as const;
@@ -104,7 +106,7 @@ export const DISTINCT_GAME_EVENTS = {
 } as const;
 
 export const UNO_EVENTS = {
-  // client → server
+  // client â†’ server
   PLAY: 'uno:play',
   DRAW: 'uno:draw',
   PASS: 'uno:pass',
@@ -119,7 +121,7 @@ export const UNO_EVENTS = {
   JUMP_IN: 'uno:jump_in',
   REJOIN: 'uno:rejoin',
   SPECTATE: 'uno:spectate',
-  // server → client/room
+  // server â†’ client/room
   STATE: 'uno:state',
   EVENT: 'uno:event',
   ROUND_OVER: 'uno:round_over',
