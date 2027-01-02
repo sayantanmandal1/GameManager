@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { BrandMark } from '../components/BrandMark';
+import { PrivacyLink } from '../components/PrivacyLink';
 import { loginGuest, validateUsername } from '../services/auth';
 import { colors } from '../theme';
 import type { GuestSession } from '../types';
@@ -114,6 +115,7 @@ export function LoginScreen({ onLogin }: { onLogin: (session: GuestSession) => P
               )}
             </Pressable>
           </View>
+          <PrivacyLink />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -69,11 +69,22 @@ Optional GitHub Actions variables:
 
 Every pushed commit that changes `mobileapp/` or the APK workflow receives a `mobile-<commit SHA>` prerelease with the APK attached, and the workflow run also retains the APK as an artifact. Production-signed pushes to the default branch refresh the rolling `mobile-latest` release with the stable `GameVerse.apk` asset. Test builds never replace it.
 
-The Android home screen checks `/download/android/latest` when it opens, on foregrounding, and every five minutes while active. The website reads the latest build from the rolling release's `Build code` metadata once the signed APK is available. If a newer build exists, the app shows an optional banner linking to `/download/android`. Neither updates nor failed checks interrupt sign-in, lobbies, or games. APKs signed with a different key require a one-time uninstall and reinstall if users choose to update.
+The website APK workflow sets `EXPO_PUBLIC_ANDROID_DISTRIBUTION=direct`. Only this explicitly configured distribution checks `/download/android/latest` on the Android home screen, on foregrounding, and every five minutes while active. The website reads the latest build from the rolling release's `Build code` metadata once the signed APK is available. If a newer build exists, the app shows an optional banner linking to `/download/android`. Neither updates nor failed checks interrupt sign-in, lobbies, or games. Play builds must leave this variable unset (or set it to `play`); they never show this APK update banner. APKs signed with a different key require a one-time uninstall and reinstall if users choose to update.
 
 Keep `/download/android/version` available with `minimumBuild: null` so installed 1.0.40 clients can still play. These and earlier APKs need a one-time optional update to get the native banner. GitHub release metadata is revalidated every ten minutes.
 
 The release APK includes ARMv7, ARM64, and x86_64 native libraries so the same app runs on physical Android devices and x86_64 phone/tablet emulators without ARM translation.
+
+## Play bundle
+
+The manually triggered `Mobile Play bundle` workflow builds an AAB without
+publishing it. Supply a version code greater than every previous Play upload and
+a version name. It requires the four signing secrets above and has no ephemeral
+signing fallback. Download and test the artifact, verify Play's upload and app
+signing certificates and complete the Play listing before uploading. Play's
+app-signing key may differ from the website APK signing key; existing APK users
+may need to uninstall and reinstall. The workflow does not select a Play signing
+key, upload a bundle or release an app.
 
 ## Dependency audit note
 

@@ -14,9 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AndroidUpdateBanner } from '../components/AndroidUpdateBanner';
 import { BrandMark } from '../components/BrandMark';
+import { PrivacyLink } from '../components/PrivacyLink';
 import { colors } from '../theme';
 import type { GameDefinition, GameModeKey, GuestSession, WebDestination } from '../types';
 import { getGameCatalog } from '../services/catalog';
+import { deleteAccount } from '../services/auth';
 
 interface HomeScreenProps {
   session: GuestSession;
@@ -92,10 +94,41 @@ export function HomeScreen({ session, onOpen, onLogout }: Readonly<HomeScreenPro
     void open({ title: `Room ${joinCode}`, route: `/lobby/${joinCode}` });
   };
 
+  const deleteData = async () => {
+    try {
+      const result = await deleteAccount(session.token);
+      if (result === 'in_game') {
+        Alert.alert('Game in progress', 'Finish or leave your current game, then try again.');
+        return;
+      }
+      Alert.alert(
+        'Data deleted',
+        result === 'deleted'
+          ? 'Your guest profile and room memberships were deleted.'
+          : 'Your session had expired. Your guest data is removed automatically after an hour of inactivity.',
+      );
+      await onLogout();
+    } catch (error) {
+      Alert.alert('Could not delete data', error instanceof Error ? error.message : 'Try again later.');
+    }
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Delete my data?',
+      'This permanently deletes your guest profile, room memberships and reports linked to you, and signs you out.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteData() },
+      ],
+    );
+  };
+
   const confirmLogout = () => {
-    Alert.alert('Sign out?', 'This removes the guest session from this device.', [
+    Alert.alert('Account', 'Sign out removes the guest session from this device. Delete my data removes it from our servers too.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void onLogout() },
+      { text: 'Delete my data', style: 'destructive', onPress: confirmDelete },
+      { text: 'Sign out', onPress: () => void onLogout() },
     ]);
   };
 
@@ -128,7 +161,7 @@ export function HomeScreen({ session, onOpen, onLogout }: Readonly<HomeScreenPro
                   <Text style={styles.connection}>CROSSPLAY READY</Text>
                 </View>
               </View>
-              <Pressable onPress={confirmLogout} style={({ pressed }) => [styles.profile, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Sign out">
+              <Pressable onPress={confirmLogout} style={({ pressed }) => [styles.profile, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Account options">
                 <Text style={styles.profileText}>{session.user.avatar || session.user.username.slice(0, 1)}</Text>
               </Pressable>
             </View>
@@ -136,6 +169,7 @@ export function HomeScreen({ session, onOpen, onLogout }: Readonly<HomeScreenPro
             <Text style={styles.hello} numberOfLines={1}>Hello, {session.user.username}</Text>
             <Text style={styles.subtitle}>Pick a table or enter a friend&apos;s room code.</Text>
 
+            <PrivacyLink />
             <AndroidUpdateBanner />
 
             <View style={[styles.joinPanel, fontScale >= 1.5 && styles.joinPanelStacked]}>

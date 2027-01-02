@@ -1,14 +1,14 @@
 import { nativeBuildVersion } from 'expo-application';
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ANDROID_UPDATE_URL, hasAndroidUpdate } from '../services/appUpdate';
+import { ANDROID_UPDATE_URL, allowsDirectApkUpdates, hasAndroidUpdate } from '../services/appUpdate';
 import { colors } from '../theme';
 
 export function AndroidUpdateBanner() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || __DEV__) return;
+    if (Platform.OS !== 'android' || __DEV__ || !allowsDirectApkUpdates(process.env.EXPO_PUBLIC_ANDROID_DISTRIBUTION)) return;
     let active = true;
     let pending: AbortController | undefined;
     const check = async () => {

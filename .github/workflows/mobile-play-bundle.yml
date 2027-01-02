@@ -1,0 +1,146 @@
+name: Mobile Play bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Android version code (greater than every previous Play upload)
+        required: true
+        type: string
+      version_name:
+        description: Android version name
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  android-bundle:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+          cache: npm
+          cache-dependency-path: mobileapp/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          license_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          if [[ "$license_status" -ne 0 ]]; then
+            echo 'Android SDK license acceptance failed.' >&2
+            exit "$license_status"
+          fi
+          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install and verify mobile app
+        working-directory: mobileapp
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm audit --omit=dev --audit-level=critical
+
+      - name: Validate release inputs and configure signing
+        shell: bash
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
+            echo 'Version code must be a positive integer no greater than 2100000000.' >&2
+            exit 1
+          fi
+          if [[ ! "$VERSION_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}$ ]]; then
+            echo 'Version name must contain only letters, numbers, dots, underscores or hyphens.' >&2
+            exit 1
+          fi
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required signing secret: $name" >&2
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gameverse-upload.jks"
+          {
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_UPLOAD_STORE_FILE=$RUNNER_TEMP/gameverse-upload.jks"
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_VERSION_CODE=$VERSION_CODE"
+            echo "ORG_GRADLE_PROJECT_GAMEVERSE_VERSION_NAME=$VERSION_NAME"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed Play bundle
+        working-directory: mobileapp/android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL || 'https://gamemanager-8icc.onrender.com' }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.MOBILE_WEB_URL || 'https://game-manager-two.vercel.app' }}
+          EXPO_PUBLIC_ANDROID_DISTRIBUTION: play
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean bundleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+
+      - name: Verify bundle signature
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          bundle='mobileapp/android/app/build/outputs/bundle/release/app-release.aab'
+          test -s "$bundle"
+          unzip -tq "$bundle"
+          verification="$(jarsigner -J-Duser.language=en -verify "$bundle")"
+          printf '%s\n' "$verification"
+          if [[ "$verification" != *"jar verified."* || "$verification" == *"unsigned entries"* ]]; then
+            echo 'Bundle signature verification failed.' >&2
+            exit 1
+          fi
+          bundle_fingerprint="$(keytool -J-Duser.language=en -printcert -jarfile "$bundle" | awk '/SHA256:/{print $2}')"
+          key_fingerprint="$(keytool -J-Duser.language=en -list -v -keystore "$RUNNER_TEMP/gameverse-upload.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | awk '/SHA256:/{print $2}')"
+          if [[ -z "$bundle_fingerprint" || "$bundle_fingerprint" != "$key_fingerprint" ]]; then
+            echo 'Bundle signing certificate does not match the configured upload key.' >&2
+            exit 1
+          fi
+          sha256sum "$bundle"
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameVerse-Play-${{ inputs.version_code }}
+          path: mobileapp/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

@@ -151,6 +151,7 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL || 'https://gamemanager-8icc.onrender.com' }}
           EXPO_PUBLIC_WEB_URL: ${{ vars.MOBILE_WEB_URL || 'https://game-manager-two.vercel.app' }}
+          EXPO_PUBLIC_ANDROID_DISTRIBUTION: direct
           ORG_GRADLE_PROJECT_GAMEVERSE_VERSION_CODE: ${{ github.run_number }}
           ORG_GRADLE_PROJECT_GAMEVERSE_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |

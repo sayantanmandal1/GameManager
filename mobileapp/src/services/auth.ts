@@ -45,6 +45,32 @@ export async function loginGuest(username: string): Promise<GuestSession> {
   }
 }
 
+export type DeleteAccountResult = 'deleted' | 'in_game' | 'session_expired';
+
+export async function deleteAccount(token: string): Promise<DeleteAccountResult> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_URL}/account`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    });
+    if (response.ok) return 'deleted';
+    if (response.status === 409) return 'in_game';
+    if (response.status === 401) return 'session_expired';
+    throw new Error('Unable to delete your data right now. Try again later.');
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('The server took too long to respond.');
+    }
+    if (error instanceof Error) throw error;
+    throw new Error('Unable to connect to GameVerse.');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function isGuestSession(value: unknown): value is GuestSession {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<GuestSession>;
