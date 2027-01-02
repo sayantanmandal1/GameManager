@@ -1,6 +1,8 @@
 import { VoiceGateway } from './voice.gateway';
 import { JwtService } from '@nestjs/jwt';
-import { VOICE_EVENTS } from '../shared';
+import { VOICE_EVENTS, GameType } from '../shared';
+import { LobbyService } from '../lobby/lobby.service';
+import { GameService } from '../game/game.service';
 
 interface MockSocket {
   id: string;
@@ -30,9 +32,28 @@ describe('VoiceGateway', () => {
   let roomMembers: Map<string, Set<string>>;
   let targetedEmit: jest.Mock;
   let existingSockets: unknown[];
+  let lobbyPlayers: string[];
+  let gameService: {
+    getGameIdForLobby: jest.Mock;
+    getGameTypeForLobby: jest.Mock;
+    canAccessGame: jest.Mock;
+  };
 
   beforeEach(() => {
-    gateway = new VoiceGateway({} as JwtService);
+    lobbyPlayers = ['user-new', 'user-sender', 'user-leaver'];
+    const lobbyService = {
+      getLobby: jest.fn(async () => ({ players: lobbyPlayers.map((id) => ({ id })) })),
+    };
+    gameService = {
+      getGameIdForLobby: jest.fn().mockReturnValue(undefined),
+      getGameTypeForLobby: jest.fn().mockReturnValue(undefined),
+      canAccessGame: jest.fn().mockReturnValue(false),
+    };
+    gateway = new VoiceGateway(
+      {} as JwtService,
+      lobbyService as unknown as LobbyService,
+      gameService as unknown as GameService,
+    );
     roomMembers = new Map();
     targetedEmit = jest.fn();
     existingSockets = [];
@@ -66,6 +87,27 @@ describe('VoiceGateway', () => {
     await gateway.handleVoiceJoin(client as never, { roomId: '../other-room' });
 
     expect(client.join).not.toHaveBeenCalled();
+  });
+
+  it('rejects users who are not members or spectators of the room', async () => {
+    const client = makeSocket('outsider');
+
+    await gateway.handleVoiceJoin(client as never, { roomId: '123456' });
+
+    expect(client.join).not.toHaveBeenCalled();
+    expect(client.emit).not.toHaveBeenCalled();
+  });
+
+  it('admits registered game spectators', async () => {
+    const client = makeSocket('watcher');
+    gameService.getGameIdForLobby.mockReturnValue('game-1');
+    gameService.getGameTypeForLobby.mockReturnValue(GameType.CHESS);
+    gameService.canAccessGame.mockReturnValue(true);
+
+    await gateway.handleVoiceJoin(client as never, { roomId: '123456' });
+
+    expect(gameService.canAccessGame).toHaveBeenCalledWith('game-1', GameType.CHESS, 'user-watcher');
+    expect(client.join).toHaveBeenCalledWith('voice:123456');
   });
 
   it('relays signaling only when the target is in the sender voice room', async () => {

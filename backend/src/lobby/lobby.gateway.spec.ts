@@ -3,6 +3,7 @@ import { LobbyService } from './lobby.service';
 import { GameService } from '../game/game.service';
 import { UserService } from '../user/user.service';
 import { JwtService } from '@nestjs/jwt';
+import { ModerationService } from '../moderation/moderation.service';
 import { AUTH_EVENTS, GameType, LOBBY_EVENTS, LobbyStatus } from '../shared';
 
 describe('LobbyGateway connection handling', () => {
@@ -24,6 +25,7 @@ describe('LobbyGateway connection handling', () => {
     findById: jest.Mock;
     updateLastActive: jest.Mock;
   };
+  let moderationService: { isMuted: jest.Mock; report: jest.Mock };
 
   const makeSocket = () => ({
     id: 'socket-1',
@@ -54,16 +56,78 @@ describe('LobbyGateway connection handling', () => {
     gameService = {
       getGameIdForLobby: jest.fn().mockReturnValue('game-1'),
     };
+    moderationService = {
+      isMuted: jest.fn().mockReturnValue(false),
+      report: jest.fn().mockResolvedValue('recorded'),
+    };
     gateway = new LobbyGateway(
       lobbyService as unknown as LobbyService,
       {} as JwtService,
       gameService as unknown as GameService,
       userService as unknown as UserService,
+      moderationService as unknown as ModerationService,
     );
     gateway.server = {
       to: jest.fn().mockReturnValue({ emit: roomEmit }),
       in: jest.fn().mockReturnValue({ fetchSockets: jest.fn().mockImplementation(async () => roomSockets) }),
     } as never;
+  });
+
+  it('masks blocked language in chat before broadcasting', () => {
+    const socket = makeSocket();
+    gateway.getSocketLobbyMap().set(socket.id, '123456');
+
+    gateway.handleChatMessage(socket as never, { message: 'gg you fuck3r, no FUCK this' });
+
+    expect(roomEmit).toHaveBeenCalledWith(
+      LOBBY_EVENTS.CHAT_MESSAGE,
+      expect.objectContaining({ message: 'gg you ******, no **** this' }),
+    );
+  });
+
+  it('blocks chat from auto-muted users', () => {
+    const socket = makeSocket();
+    gateway.getSocketLobbyMap().set(socket.id, '123456');
+    moderationService.isMuted.mockReturnValue(true);
+
+    gateway.handleChatMessage(socket as never, { message: 'hello' });
+
+    expect(roomEmit).not.toHaveBeenCalled();
+    expect(socket.emit).toHaveBeenCalledWith(
+      LOBBY_EVENTS.ERROR,
+      expect.objectContaining({ code: 'CHAT_MUTED' }),
+    );
+  });
+
+  it('records reports only against human members of the reporter lobby', async () => {
+    const socket = makeSocket();
+    gateway.getSocketLobbyMap().set(socket.id, '123456');
+    lobbyService.getLobby.mockResolvedValue({
+      players: [{ id: 'user-1' }, { id: 'user-2' }, { id: 'bot-1', isBot: true }],
+    });
+
+    const results = [
+      await gateway.handleChatReport(socket as never, { targetUserId: 'user-2', reason: 'abuse', message: 'bad' }),
+      await gateway.handleChatReport(socket as never, { targetUserId: 'bot-1', reason: 'abuse' }),
+      await gateway.handleChatReport(socket as never, { targetUserId: 'stranger', reason: 'abuse' }),
+      await gateway.handleChatReport(socket as never, { targetUserId: 'user-1', reason: 'abuse' }),
+    ];
+
+    expect(moderationService.report).toHaveBeenCalledTimes(1);
+    expect(moderationService.report).toHaveBeenCalledWith({
+      reporterId: 'user-1',
+      targetUserId: 'user-2',
+      lobbyCode: '123456',
+      reason: 'abuse',
+      messageExcerpt: 'bad',
+    });
+    expect(results).toEqual([
+      { ok: true, result: 'recorded' },
+      { ok: false },
+      { ok: false },
+      { ok: false },
+    ]);
+    expect(socket.emit).not.toHaveBeenCalledWith(LOBBY_EVENTS.CHAT_REPORT_RESULT, expect.anything());
   });
 
   it('accepts a persisted session whose guest user still exists', async () => {

@@ -48,5 +48,12 @@ describe('AuthController', () => {
         username: 'TestPlayer',
       });
     });
+
+    it('rejects abusive usernames without creating a user', async () => {
+      await expect(controller.guestLogin({ username: 'fuck_3r' })).rejects.toThrow(
+        'Please choose a different username',
+      );
+      expect(mockUserService.createGuest).not.toHaveBeenCalled();
+    });
   });
 });

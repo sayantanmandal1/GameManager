@@ -9,6 +9,7 @@ import { UserModule } from './user/user.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { GameModule } from './game/game.module';
 import { VoiceModule } from './voice/voice.module';
+import { AccountModule } from './account/account.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -65,6 +66,7 @@ import { HealthController } from './health.controller';
     LobbyModule,
     GameModule,
     VoiceModule,
+    AccountModule,
   ],
 })
 export class AppModule {}

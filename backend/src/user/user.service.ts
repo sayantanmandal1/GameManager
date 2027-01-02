@@ -28,6 +28,10 @@ export class UserService {
     await this.userRepo.update(id, { lastActiveAt: new Date() });
   }
 
+  async deleteById(id: string): Promise<void> {
+    await this.userRepo.delete({ id });
+  }
+
   /** Runs every 15 minutes — deletes users inactive for over 1 hour */
   @Cron(CronExpression.EVERY_10_MINUTES)
   async cleanupInactiveUsers(): Promise<void> {

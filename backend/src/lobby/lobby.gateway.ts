@@ -14,6 +14,8 @@ import { LobbyService } from './lobby.service';
 import { GameService } from '../game/game.service';
 import { UserService } from '../user/user.service';
 import { getSocketUser } from '../auth/ws-jwt.guard';
+import { ModerationService, REPORT_REASONS, ReportReason } from '../moderation/moderation.service';
+import { maskBlockedLanguage } from '../moderation/content-filter';
 import {
   LOBBY_EVENTS,
   GAME_EVENTS,
@@ -50,6 +52,7 @@ export class LobbyGateway
     @Inject(forwardRef(() => GameService))
     private readonly gameService: GameService,
     private readonly userService: UserService,
+    private readonly moderationService: ModerationService,
   ) {}
 
   async handleConnection(client: Socket): Promise<void> {
@@ -568,8 +571,18 @@ export class LobbyGateway
     if (!code) return;
 
     // Sanitize: limit length, strip dangerous content
-    const message = (data.message || '').slice(0, 500).trim();
-    if (!message) return;
+    const trimmed = (typeof data?.message === 'string' ? data.message : '').slice(0, 500).trim();
+    if (!trimmed) return;
+
+    // SECURITY_NOTE: users auto-muted after independent reports cannot chat.
+    if (this.moderationService.isMuted(user.sub)) {
+      client.emit(LOBBY_EVENTS.ERROR, {
+        code: 'CHAT_MUTED',
+        message: 'Chat is temporarily disabled for your account after player reports.',
+      });
+      return;
+    }
+    const message = maskBlockedLanguage(trimmed);
 
     this.server.to(`lobby:${code}`).emit(LOBBY_EVENTS.CHAT_MESSAGE, {
       userId: user.sub,
@@ -577,6 +590,45 @@ export class LobbyGateway
       message,
       timestamp: Date.now(),
     });
+  }
+
+  @SubscribeMessage(LOBBY_EVENTS.CHAT_REPORT)
+  async handleChatReport(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { targetUserId?: unknown; reason?: unknown; message?: unknown },
+  ): Promise<{ ok: boolean; result?: string }> {
+    // The return value is sent back as this request's socket.io acknowledgement.
+    const user = getSocketUser(client, this.jwtService);
+    if (!user) return { ok: false };
+
+    const code = this.socketLobbyMap.get(client.id);
+    const targetUserId = typeof data?.targetUserId === 'string' ? data.targetUserId : '';
+    const reason = (REPORT_REASONS as readonly string[]).includes(data?.reason as string)
+      ? (data!.reason as ReportReason)
+      : 'other';
+    if (!code || !targetUserId || targetUserId.length > 64 || targetUserId === user.sub) {
+          return { ok: false };
+    }
+
+    try {
+      const lobby = await this.lobbyService.getLobby(code);
+      if (
+        !lobby?.players.some((player) => player.id === user.sub) ||
+        !lobby.players.some((player) => player.id === targetUserId && !player.isBot)
+      ) {
+        return { ok: false };
+      }
+      const result = await this.moderationService.report({
+        reporterId: user.sub,
+        targetUserId,
+        lobbyCode: code,
+        reason,
+        messageExcerpt: typeof data?.message === 'string' ? data.message.slice(0, 500) : null,
+      });
+      return { ok: result !== 'rate_limited', result };
+    } catch {
+      return { ok: false };
+    }
   }
 
   getSocketLobbyMap(): Map<string, string> {

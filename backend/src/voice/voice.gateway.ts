@@ -10,6 +10,8 @@ import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { getSocketUser } from '../auth/ws-jwt.guard';
 import { VOICE_EVENTS, getCorsOrigins } from '../shared';
+import { LobbyService } from '../lobby/lobby.service';
+import { GameService } from '../game/game.service';
 
 @WebSocketGateway({
   cors: {
@@ -23,7 +25,11 @@ export class VoiceGateway implements OnGatewayDisconnect {
 
   private readonly socketVoiceRoomMap = new Map<string, string>();
 
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly lobbyService: LobbyService,
+    private readonly gameService: GameService,
+  ) {}
 
   handleDisconnect(client: Socket): void {
     this.leaveTrackedRoom(client);
@@ -36,6 +42,9 @@ export class VoiceGateway implements OnGatewayDisconnect {
   ): Promise<void> {
     const user = getSocketUser(client, this.jwtService);
     if (!user || !this.isValidRoomId(data?.roomId)) return;
+    // SECURITY_NOTE: voice rooms are lobby codes; only lobby members and
+    // registered game participants/spectators may receive peer audio.
+    if (!(await this.canJoinRoom(data.roomId, user.sub))) return;
 
     const voiceRoom = `voice:${data.roomId}`;
     const priorRoom = this.socketVoiceRoomMap.get(client.id);
@@ -155,6 +164,18 @@ export class VoiceGateway implements OnGatewayDisconnect {
     if (typeof targetSocketId !== 'string' || targetSocketId.length > 128) return false;
     const voiceRoom = this.socketVoiceRoomMap.get(client.id);
     return !!voiceRoom && this.server.sockets.adapter.rooms.get(voiceRoom)?.has(targetSocketId) === true;
+  }
+
+  private async canJoinRoom(roomId: string, userId: string): Promise<boolean> {
+    try {
+      const lobby = await this.lobbyService.getLobby(roomId);
+      if (lobby?.players.some((player) => player.id === userId)) return true;
+      const gameId = this.gameService.getGameIdForLobby(roomId);
+      const gameType = this.gameService.getGameTypeForLobby(roomId);
+      return !!gameId && !!gameType && this.gameService.canAccessGame(gameId, gameType, userId);
+    } catch {
+      return false;
+    }
   }
 
   private isValidRoomId(roomId: unknown): roomId is string {
