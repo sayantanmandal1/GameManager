@@ -94,6 +94,46 @@ describe('GameService', () => {
       expect(view!.phase).toBe(BingoGamePhase.SETUP);
       expect(view!.board).toBeDefined();
     });
+
+    it('does not expose Bingo state or room access to an outsider', async () => {
+      mockLobbyService.getLobby!.mockResolvedValue(fakeLobby);
+      const { gameId } = await service.startBingoGame('123456');
+
+      expect(service.getPlayerView(gameId, 'outsider')).toBeNull();
+      expect(service.canAccessGame(gameId, GameType.BINGO, 'outsider')).toBe(false);
+      expect(service.canAccessGame(gameId, GameType.BINGO, 'player1')).toBe(true);
+    });
+  });
+
+  describe('game room access', () => {
+    it('allows Ludo players but not outsiders', async () => {
+      mockLobbyService.getLobby!.mockResolvedValue({ ...fakeLobby, gameType: GameType.LUDO });
+      const { gameId } = await service.startLudoGame('123456');
+
+      expect(service.getLudoPlayerView(gameId, 'outsider')).toBeNull();
+      expect(service.canAccessGame(gameId, GameType.LUDO, 'outsider')).toBe(false);
+      expect(service.canAccessGame(gameId, GameType.LUDO, 'player1')).toBe(true);
+    });
+
+    it('allows registered chess spectators while rejecting other outsiders', async () => {
+      mockLobbyService.getLobby!.mockResolvedValue({ ...fakeLobby, gameType: GameType.CHESS });
+      const { gameId } = await service.startChessGame('123456');
+
+      expect(service.canAccessGame(gameId, GameType.CHESS, 'player1')).toBe(true);
+      expect(service.canAccessGame(gameId, GameType.CHESS, 'spectator')).toBe(false);
+      expect(service.chessSpectate('123456', 'spectator').ok).toBe(true);
+      expect(service.canAccessGame(gameId, GameType.CHESS, 'spectator')).toBe(true);
+    });
+
+    it('allows registered UNO spectators while rejecting other outsiders', async () => {
+      mockLobbyService.getLobby!.mockResolvedValue({ ...fakeLobby, gameType: GameType.UNO });
+      const { gameId } = await service.startUnoGame('123456');
+
+      expect(service.canAccessGame(gameId, GameType.UNO, 'player1')).toBe(true);
+      expect(service.canAccessGame(gameId, GameType.UNO, 'spectator')).toBe(false);
+      expect(service.unoRejoin('123456', 'spectator').ok).toBe(true);
+      expect(service.canAccessGame(gameId, GameType.UNO, 'spectator')).toBe(true);
+    });
   });
 
   describe('Tic Tac Toe lifecycle', () => {

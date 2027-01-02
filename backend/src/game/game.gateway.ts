@@ -380,13 +380,18 @@ export class GameGateway
     const user = getSocketUser(client, this.jwtService);
     if (!user) return;
 
-    const gameId = this.gameService.getGameIdForLobby(data.lobbyCode);
+    const gameId = this.gameService.getGameIdForLobby(data?.lobbyCode);
     if (!gameId) {
       client.emit(GAME_EVENTS.ERROR, { message: 'No active game for this lobby' });
       return;
     }
 
     const gameType = this.gameService.getGameTypeForLobby(data.lobbyCode);
+    // SECURITY_NOTE: Validate access before subscribing the socket to either room.
+    if (!gameType || !this.gameService.canAccessGame(gameId, gameType, user.sub)) {
+      client.emit(GAME_EVENTS.ERROR, { message: 'You are not a player in this game' });
+      return;
+    }
     // SECURITY_NOTE: Photobooth rooms contain private captures and are limited
     // to the two participants, including before reconnect side effects.
     const photoboothView = gameType === GameType.PHOTOBOOTH

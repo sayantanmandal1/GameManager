@@ -335,6 +335,7 @@ describe('GameGateway handlers', () => {
       chessRemoveSpectator: jest.fn(),
       photoboothCapture: jest.fn().mockReturnValue({ ok: true }),
       getGameIdForLobby: jest.fn().mockReturnValue('game-1'),
+      canAccessGame: jest.fn().mockReturnValue(true),
       ludoRollDice: jest.fn().mockReturnValue({
         ok: true,
         dice: 4,
@@ -371,6 +372,22 @@ describe('GameGateway handlers', () => {
       message: 'You are not a player in this game',
     });
   });
+
+  it.each([GameType.BINGO, GameType.LUDO, GameType.TICTACTOE, GameType.CONNECTFOUR, GameType.DISTINCT, GameType.CHESS, GameType.UNO])(
+    'rejects unauthorized state requests before joining a %s room',
+    (gameType) => {
+      const sock = mkSocket({ sub: 'outsider', username: 'Outsider' });
+      gameService.getGameTypeForLobby = jest.fn().mockReturnValue(gameType);
+      gameService.canAccessGame = jest.fn().mockReturnValue(false);
+
+      gateway.handleRequestState(sock as never, { lobbyCode: '123456' });
+
+      expect(sock.join).not.toHaveBeenCalled();
+      expect(sock.emit).toHaveBeenCalledWith(GAME_EVENTS.ERROR, {
+        message: 'You are not a player in this game',
+      });
+    },
+  );
 
   it('restores a photobooth participant and sends their view', () => {
     const sock = mkSocket({ sub: 'host', username: 'Host' });

@@ -221,7 +221,7 @@ export class GameService implements OnModuleDestroy {
 
   getPlayerView(gameId: string, playerId: string): BingoPlayerView | null {
     const state = this.gameStates.get(gameId);
-    if (!state) return null;
+    if (!state || !state.playerIds.includes(playerId)) return null;
     return this.engine.getPlayerView(state, playerId);
   }
 
@@ -311,6 +311,35 @@ export class GameService implements OnModuleDestroy {
 
   getGameTypeForLobby(lobbyCode: string): GameType | undefined {
     return this.lobbyGameTypeMap.get(lobbyCode);
+  }
+
+  canAccessGame(gameId: string, gameType: GameType, userId: string): boolean {
+    switch (gameType) {
+      case GameType.BINGO:
+        return this.getPlayerView(gameId, userId) !== null;
+      case GameType.LUDO:
+        return this.getLudoPlayerView(gameId, userId) !== null;
+      case GameType.TICTACTOE:
+        return this.getTicTacToePlayerView(gameId, userId) !== null;
+      case GameType.CONNECTFOUR:
+        return this.getConnectFourPlayerView(gameId, userId) !== null;
+      case GameType.DISTINCT:
+        return this.getDistinctPlayerView(gameId, userId) !== null;
+      case GameType.PHOTOBOOTH:
+        return this.getPhotoboothPlayerView(gameId, userId) !== null;
+      case GameType.UNO:
+        return this.getUnoPlayerView(gameId, userId) !== null;
+      case GameType.CHESS: {
+        const state = this.getChessState(gameId);
+        return !!state && (
+          state.whitePlayerId === userId ||
+          state.blackPlayerId === userId ||
+          state.spectators.includes(userId)
+        );
+      }
+      default:
+        return false;
+    }
   }
 
   getState(gameId: string): BingoGameState | undefined {
@@ -743,7 +772,7 @@ export class GameService implements OnModuleDestroy {
 
   getLudoPlayerView(gameId: string, playerId: string): LudoPlayerView | null {
     const state = this.ludoGameStates.get(gameId);
-    if (!state) return null;
+    if (!state || !state.playerOrder.includes(playerId)) return null;
     return this.ludoEngine.getPlayerView(state, playerId);
   }
 
